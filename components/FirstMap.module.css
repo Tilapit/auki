@@ -1,0 +1,66 @@
+.map {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: var(--map-land);
+  pointer-events: none;
+}
+
+/* The theme in force, read from a colour, as the results map reads it. */
+.probe {
+  position: absolute;
+  color: light-dark(#ffffff, #000000);
+  visibility: hidden;
+}
+
+.base {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+}
+
+/* The map comes in under the window, softly: nothing in front of it moves. */
+.shown {
+  opacity: 1;
+  transition: opacity 600ms ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .shown {
+    transition: none;
+  }
+}
+
+/* /dev/states: a pharmacy as the map's own small sign, where MapLibre isn't drawing. */
+.sign {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  box-shadow: 0 0 0 2px var(--marker-ring);
+  transform: translate(calc(var(--x) - 50%), calc(var(--y) - 50%));
+}
+
+.open {
+  background: var(--marker-open);
+  color: var(--marker-open-ink);
+}
+
+.soon {
+  background: var(--soon-fill);
+  color: var(--soon-ink);
+}
+
+.closed,
+.unknown {
+  width: 18px;
+  height: 18px;
+  background: var(--disc);
+  box-shadow:
+    inset 0 0 0 1.5px var(--disc-ring),
+    0 0 0 2px var(--marker-ring);
+}

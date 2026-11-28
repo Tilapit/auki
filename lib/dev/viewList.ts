@@ -349,6 +349,16 @@ const firstViewOpen: Proposal = {
 };
 
 /** Proposals and decided changes still worth a look, each shown as before and after side by side. Decided ones move to DESIGN-LOG.md. */
-export const proposals: Proposal[] = [firstView, firstViewOpen, dutyLookup, detailsHierarchy, cardHierarchy, medicineLine, compactSheet, hoursCoverage];
+/** The first window on the city's map, Janne's brief of 28 Nov 2026: shown next to the current one, which stays the default. */
+const firstMap: Proposal = {
+  id: 'first-map',
+  title: 'The first window on the map: the city of the device\'s time zone, dimmed, with its pharmacies lit',
+  reason:
+    'The first window says what the app does but shows nothing of it. Proposed: the window stands on the map of the city the device\'s time zone points to (read on the device), its streets dimmed and its pharmacies lit as they are now, from the tiles; the line and the two buttons in a panel where the results\' sheet will be. Location is still asked only from the button. Live, that map costs two requests before any press, to the map tile host and to our tiles, and both carry the city of the time zone: a change to the privacy claims, so it is in /dev only (/dev/first/here shows it live). Here, without services, the pharmacies of the Helsinki fixture on the ground colour. Provisional: waiting for Janne.',
+  current: { id: 'first-map-current', title: 'Current: the dusk scene, the line and the two buttons' },
+  proposed: { id: 'first-map-proposed', title: 'Proposed: the same line and buttons on the city\'s map, its pharmacies lit' },
+};
+
+export const proposals: Proposal[] = [firstMap, firstView, firstViewOpen, dutyLookup, detailsHierarchy, cardHierarchy, medicineLine, compactSheet, hoursCoverage];
 
 export const allViews: ViewInfo[] = [...groups.flatMap((group) => group.views), ...proposals.flatMap((p) => [p.current, p.proposed])];

@@ -138,3 +138,7 @@ For the pull request that keeps the old-hours line's call to open pharmacies, fr
 ## The answer glows, 28 Nov 2026 (`glow/`)
 
 For the pull request that gives the nearest open pharmacy a halo and the walking route a glow, from `/dev/map` on production builds with and without the change, in Chromium on a Mac, on OpenFreeMap's tiles and the fixture pharmacies of 19 Nov 2026: Helsinki, where the nearest open one is closing soon, and Riga, where it is open, before and after, at noon in light (`light.jpg`) and at night in dark (`dark.jpg`).
+
+## The first window on the map, a proposal, 28 Nov 2026 (`first-map/`)
+
+For the pull request that proposes the first window on the map of the time zone's city, in Chromium on a Mac: the current window from `/dev/states`, then the proposal live from `/dev/first/<city>` on OpenFreeMap's tiles and the published pharmacy tiles, as they were on Saturday 28 Nov 2026 at about 22.25 (Helsinki in light and dark, Riga in light) (`phone.jpg`); and at desktop size, the current window and the proposal in dark (`desktop.jpg`).
