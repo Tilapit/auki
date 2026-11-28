@@ -38,7 +38,7 @@
 .chevron {
   align-self: center;
   margin-right: -4px;
-  color: var(--meta);
+  color: var(--ink-2);
 }
 
 /* Pressed, the whole head answers, not only the name: it is all one button. */

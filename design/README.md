@@ -119,3 +119,8 @@ For the pull request "The hand-off link", from `/dev/states` in Chromium on a Ma
 ## The medicine dialog's steps, 28 Nov 2026 (`medicine-steps/`)
 
 For the pull request that gives Lääkehaku's steps in the medicine dialog, from `/dev/states` (`medicine-fi`) in Chromium on a Mac: on a phone, main's dialog, then the new one in Finnish, in English in the dark and in Finnish in the dark (`phone.jpg`); on a desktop, main's and the new one in English (`desktop.jpg`).
+
+
+## The first view on a phone, 28 Nov 2026 (`first-view/`)
+
+For the pull request "The first view on a phone", from a production build's `/dev/states` in Chromium on a Mac: before and after at 390 × 844, the first view and one step on, in light (`light.jpg`) and in dark (`dark.jpg`); where the sheet rests at the card on a 390 × 664 screen, about Safari's visible area on an iPhone, in Helsinki, in Riga and where nothing is open, and the first view in English (`fold.jpg`); and the desktop panel with the card's chevron (`desktop.jpg`).
