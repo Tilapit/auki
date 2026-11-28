@@ -108,6 +108,7 @@ const en: Dictionary = {
     byWalking: 'By walking time',
     byStraight: 'In a straight line',
     allPharmacies: (count) => `All ${count} pharmacies`,
+    pharmacyCount: (count) => (count === 1 ? '1 pharmacy' : `${count} pharmacies`),
     showMore: 'Show more',
     showLess: 'Show less',
     expandSheet: 'Show the list',

@@ -19,7 +19,7 @@ type AsButton = { href?: undefined } & Omit<ButtonHTMLAttributes<HTMLButtonEleme
 type AsLink = { href: string } & Omit<AnchorHTMLAttributes<HTMLAnchorElement>, 'className' | 'children'>;
 
 /** The row of main actions. Its buttons share the width equally, however many there are. */
-export function ActionBar({ children, className, fold }: { children: ReactNode; className?: string; /** The phone's sheet may rest with its edge under this row. */ fold?: boolean }) {
+export function ActionBar({ children, className, fold }: { children: ReactNode; className?: string; /** The phone's sheet may rest with its edge under this row; 'keep': and never above it. */ fold?: boolean | 'keep' }) {
   return (
     <div className={cx(styles.bar, className)} data-fold={fold || undefined}>
       {children}
@@ -72,9 +72,9 @@ export function ActionButton({ icon, children, sub, note, primary, external, ...
 }
 
 /** An inset group: a list of rows on a surface of its own. */
-export function RowGroup({ children, className, ...rest }: { children: ReactNode; className?: string; 'aria-label'?: string }) {
+export function RowGroup({ children, className, fold, ...rest }: { children: ReactNode; className?: string; 'aria-label'?: string; /** The phone's sheet may rest with its edge under this group; 'keep': and never above it. */ fold?: boolean | 'keep' }) {
   return (
-    <ul className={cx(styles.group, className)} {...rest}>
+    <ul className={cx(styles.group, className)} data-fold={fold || undefined} {...rest}>
       {children}
     </ul>
   );

@@ -181,6 +181,12 @@ export const renderers: Record<string, () => ReactNode> = {
   'card-before': () => <CardCase id="before" />,
   'card-after': () => <CardCase id="after" />,
 
+  // The first view on a phone (Janne's brief of 28 Nov 2026): as it was, and as it is.
+  'first-before': () => <ResultsView scene={fromTiles(walkedResultOf(kamppi))} firstView="before" />,
+  'first-after': () => <ResultsView scene={fromTiles(walkedResultOf(kamppi))} />,
+  'first-before-open': () => <ResultsView scene={fromTiles(walkedResultOf(kamppi))} firstView="before" sheet="half" />,
+  'first-after-open': () => <ResultsView scene={fromTiles(walkedResultOf(kamppi))} sheet="expanded" detailId="n101" />,
+
   // The phone's sheet (provisional): as it was, and at its lowest as proposed.
   'sheet-current': () => <ResultsView scene={helsinki} sheet="peek" sheetStyle="classic" />,
   'sheet-proposed': () => <ResultsView scene={helsinki} sheet="peek" />,

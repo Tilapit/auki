@@ -129,6 +129,8 @@ const fi = {
     byWalking: 'Kävelymatkan mukaan',
     byStraight: 'Linnuntietä',
     allPharmacies: (count: number) => `Kaikki ${count} apteekkia`,
+    /** How many the list under the card holds, beside its heading in the way to it. */
+    pharmacyCount: (count: number) => (count === 1 ? '1 apteekki' : `${count} apteekkia`),
     /** The phone's sheet handle says what a press does: from the row to the card, from the card to the list, and back down. */
     showMore: 'Näytä lisää',
     showLess: 'Näytä vähemmän',

@@ -15,7 +15,7 @@
   --sheet-height: calc(100dvh - var(--sheet-top));
   /* How much of the sheet shows at its lowest (the handle and the row) and at the card (never more than 60 % of the screen). */
   --peek-visible: calc(var(--peek) + 26px + env(safe-area-inset-bottom));
-  --half-visible: min(60dvh, var(--sheet-height), max(calc(var(--peek-visible) + 120px), calc(var(--lead) + 42px + env(safe-area-inset-bottom))));
+  --half-visible: min(60dvh, var(--sheet-height), max(calc(var(--peek-visible) + 120px), calc(var(--lead) + 26px + var(--lead-foot, 16px) + env(safe-area-inset-bottom))));
   --map-pad: var(--peek-visible);
 }
 
@@ -275,9 +275,15 @@
 }
 
 .grabber span {
-  width: 38px;
+  width: 40px;
   height: 5px;
   border-radius: 3px;
+  /* Seen at a glance: about 3:1 against the sheet in both themes (28 Nov 2026). It was the hairline's colour. */
+  background: color-mix(in srgb, var(--meta) 72%, var(--sheet));
+}
+
+[data-first='before'] .grabber span {
+  width: 38px;
   background: var(--hair);
 }
 
@@ -384,12 +390,68 @@
 
 .moreBox {
   position: absolute;
-  top: 0;
+  /* From the end of the card's last whole section: the gap above the button is covered too, so nothing of the next section peeks out. */
+  top: -18px;
   right: -16px;
   left: -16px;
-  padding: 0 16px calc(40px + env(safe-area-inset-bottom));
+  padding: 18px 16px calc(40px + env(safe-area-inset-bottom));
   background: var(--sheet);
   transition: opacity 160ms ease;
+}
+
+/*
+ * Since 28 Nov 2026 the way to the list lies right under the last section of the card that fits
+ * (ResultsShell measures it): lifted over the card's later sections, which the list shows.
+ */
+.more {
+  transform: translateY(calc(-1 * var(--lead-lift, 0px)));
+}
+
+/* The list's own heading and how many it holds, with a chevron: a row the width of the sheet. */
+.moreRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 0;
+  border: 0;
+  border-top: 1px solid var(--hair);
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.moreTitle {
+  flex: 1;
+  font-size: var(--t-body);
+  font-weight: 650;
+}
+
+.moreCount {
+  color: var(--meta);
+  font-size: var(--t-s);
+}
+
+.moreChevron {
+  margin-right: -4px;
+  color: var(--meta);
+}
+
+.moreRow:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+  border-radius: var(--r-chip);
+}
+
+@media (hover: hover) {
+  .moreRow:hover .moreTitle {
+    text-decoration: underline;
+    text-decoration-color: var(--outline);
+    text-underline-offset: 3px;
+  }
 }
 
 [data-sheet='expanded'] .moreBox,

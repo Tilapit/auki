@@ -326,7 +326,8 @@ test.describe('a marker without room to press', () => {
   });
 
   test('half under the sheet it is taken off the map, and is back when the sheet is lower', async ({ page }) => {
-    // The same pharmacies with the sheet at the card and at its lowest: the sheet's edge runs through one marker.
+    // The same pharmacies with the sheet at the card and at its lowest. On a screen 760 px tall the sheet's edge at the card runs through two markers.
+    await page.setViewportSize({ width: 390, height: 760 });
     await open(page, 'riga-half');
     await expect(pin(page, 'benu-grecinieku').getByRole('button', { includeHidden: true })).toBeHidden();
     await expect(pin(page, 'apotheka-valnu').getByRole('button')).toBeVisible();
