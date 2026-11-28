@@ -72,16 +72,16 @@ for (const size of ['phone', 'desktop'] as const) {
       await mapSettled(page);
       await round(page, key, 'the results');
 
-      // The phone's sheet: its handle takes it from the row to the card, to the list and back down.
+      // The phone's sheet starts at the card (28 Nov 2026). Its handle would open the card's
+      // pharmacy in full; "Muut lähellä" under the card opens the list, and from the list the
+      // handle takes the sheet down to the row.
       if (size === 'phone') {
         const handle = page.locator('[data-grab]');
-        await sheetAt(page, 'Näytä lisää');
-        expect(await tabTo(page, key, handle), 'Tab comes to the handle').toBe(true);
-        await page.keyboard.press('Enter');
-        await sheetAt(page, 'Näytä lista');
+        await sheetAt(page, 'Näytä tiedot: Kampin apteekki');
         await round(page, key, 'the sheet at the card');
 
-        expect(await tabTo(page, key, handle)).toBe(true);
+        const others = page.getByRole('button', { name: /^Muut lähellä \d+ apteekkia$/ });
+        expect(await tabTo(page, key, others), 'Tab comes to the way to the list').toBe(true);
         await page.keyboard.press('Enter');
         await sheetAt(page, 'Pienennä lista');
         const list = await round(page, key, 'the sheet open, with the list');
@@ -163,12 +163,8 @@ for (const size of ['phone', 'desktop'] as const) {
       await page.goto('/fi');
       await expect(page.getByRole('heading', { level: 1 })).toHaveText('2 apteekkia auki juuri nyt');
       await mapSettled(page);
-      if (size === 'phone') {
-        // The card is one place up from the row.
-        expect(await tabTo(page, key, page.locator('[data-grab]')), 'Tab comes to the handle').toBe(true);
-        await page.keyboard.press('Enter');
-        await sheetAt(page, 'Näytä lista');
-      }
+      // The phone's sheet starts at the card.
+      if (size === 'phone') await sheetAt(page, 'Näytä tiedot: Kampin apteekki');
       const opener = page.getByRole('heading', { level: 3, name: 'Kampin apteekki' }).getByRole('button');
       expect(await tabTo(page, key, opener), 'Tab comes to the name in the card').toBe(true);
       await page.keyboard.press('Enter');

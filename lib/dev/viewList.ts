@@ -327,7 +327,27 @@ const cardHierarchy: Proposal = {
   proposed: { id: 'card-after', title: 'After: a row of main actions, then a list of rows' },
 };
 
+/** The first view on a phone, Janne's brief of 28 Nov 2026: decided by him and built, shown here as before and after. */
+const firstView: Proposal = {
+  id: 'first-view',
+  title: 'The first view on a phone: the answer, and one way into its details',
+  reason:
+    'Janne, 28 Nov 2026: the card showed half way up with the list under it, and nothing said how to see all of the nearest pharmacy. Now the app opens at the card. Its whole head (the heading, the name, the walking time, the status or the timeline) is one press with a chevron, and opens the details in full; so does a pull up, by a grabber that can be seen. The others are one row under the card, with their heading and how many there are. The sheet rests under the last whole section of the card that fits in 60 % of the screen, with that row right under it.',
+  current: { id: 'first-before', title: 'Before: the app opened at the row; the card was one press or pull up', sizes: PHONE },
+  proposed: { id: 'first-after', title: 'After: the app opens at the card, which opens with a press anywhere on its head; the others are one row under it', sizes: PHONE },
+};
+
+/** The same, one step on. */
+const firstViewOpen: Proposal = {
+  id: 'first-view-open',
+  title: 'One step on: the card, and the nearest pharmacy in full',
+  reason:
+    'Before, the card was one step up from the row: its name opened the details at the middle height, a pull up showed the list, and "Kaikki N apteekkia" was the way to the others. Now one press on the card, or a pull up, opens the details in full. "Reitti" and a row of the list still open them at the middle height, with the map and the route above.',
+  current: { id: 'first-before-open', title: 'Before: the card, one step up from where the app opened', sizes: PHONE },
+  proposed: { id: 'first-after-open', title: 'After: a press on the card or a pull up, and the nearest pharmacy is there in full', sizes: PHONE, ready: 'dialog[open]' },
+};
+
 /** Proposals and decided changes still worth a look, each shown as before and after side by side. Decided ones move to DESIGN-LOG.md. */
-export const proposals: Proposal[] = [dutyLookup, detailsHierarchy, cardHierarchy, medicineLine, compactSheet, hoursCoverage];
+export const proposals: Proposal[] = [firstView, firstViewOpen, dutyLookup, detailsHierarchy, cardHierarchy, medicineLine, compactSheet, hoursCoverage];
 
 export const allViews: ViewInfo[] = [...groups.flatMap((group) => group.views), ...proposals.flatMap((p) => [p.current, p.proposed])];

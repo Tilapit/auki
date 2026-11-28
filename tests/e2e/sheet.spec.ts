@@ -6,8 +6,10 @@ import { fakeReports, settle, start, world } from './helpers';
 
 /**
  * The phone's bottom sheet (PLAN.md section 5). It rests in three places: on one row, so
- * that the map has the screen; at the card; and open, with the list. It gets from one to
- * the next by its handle, by "Kaikki N apteekkia" and by dragging.
+ * that the map has the screen; at the card; and open, with the list. Since 28 Nov 2026 it
+ * starts at the card, the answer: a press anywhere on the card's head, a press on the handle
+ * or a pull up opens that pharmacy in full, and "Muut lähellä" under the card is the way to
+ * the list. A drag down takes it to the row.
  *
  * The pharmacies come from fixture tiles and the page's clock is the test's: Monday
  * 23 November 2026 at 20:41 in Helsinki. The sheet itself glides in real time.
@@ -17,7 +19,8 @@ test.use({ viewport: { width: 390, height: 844 } });
 
 const SCREEN = 844;
 /** The handle's name says what a press does, and so where the sheet is. */
-const AT = { peek: 'Näytä lisää', half: 'Näytä lista', expanded: 'Pienennä lista' } as const;
+// At the card the handle opens the card's pharmacy ("Näytä tiedot: …"), or the list where the way to it has no room on the screen.
+const AT = { peek: 'Näytä lisää', half: /^(Näytä tiedot: .+|Näytä lista)$/, expanded: 'Pienennä lista' } as const;
 type Place = keyof typeof AT;
 
 const handle = (page: Page) => page.locator('[data-grab]');
@@ -25,7 +28,7 @@ const rows = (page: Page) => page.locator('ol > li h3');
 /** The row the sheet shows at its lowest. Its heading is for screen readers; the card under it has the same one. */
 const row = (page: Page, label = 'Lähin auki nyt') => page.locator('section', { has: page.getByRole('heading', { name: label, level: 2 }) }).first();
 const card = (page: Page, label = 'Lähin auki nyt') => page.locator('section', { has: page.getByRole('heading', { name: label, level: 2 }) }).last();
-const allButton = (page: Page) => page.getByRole('button', { name: /^Kaikki \d+ apteekkia$/ });
+const listButton = (page: Page) => page.getByRole('button', { name: /^Muut lähellä \d+ apteekkia$/ });
 
 /** The sheet glides to its place in real time: where the handle is once it has stopped moving. */
 async function rest(target: Locator): Promise<{ x: number; y: number }> {
@@ -43,6 +46,32 @@ async function rest(target: Locator): Promise<{ x: number; y: number }> {
 async function expectAt(page: Page, place: Place) {
   await expect(handle(page)).toHaveAccessibleName(AT[place]);
   await expect(handle(page)).toHaveAttribute('aria-expanded', String(place !== 'peek'));
+}
+
+/** From the card, where the sheet starts, down to the row: by a drag, as a hand would. */
+async function toRow(page: Page) {
+  await expectAt(page, 'half');
+  const from = await rest(handle(page));
+  await drag(page, from, page.viewportSize()!.height - 24 - from.y);
+  await expectAt(page, 'peek');
+  await rest(handle(page));
+}
+
+/** Where the three places are, learnt from the way to the list and the handle. Leaves the sheet at the card. */
+async function places(page: Page) {
+  await expectAt(page, 'half');
+  const middle = (await rest(handle(page))).y;
+  await listButton(page).click();
+  await expectAt(page, 'expanded');
+  const high = (await rest(handle(page))).y;
+  // From the list the handle goes down to the row, and from there one place up.
+  await handle(page).click();
+  await expectAt(page, 'peek');
+  const low = (await rest(handle(page))).y;
+  await handle(page).click();
+  await expectAt(page, 'half');
+  await rest(handle(page));
+  return { low, middle, high };
 }
 
 /**
@@ -74,7 +103,7 @@ async function drag(page: Page, from: { x: number; y: number }, by: number, how:
 
 test('at its lowest the sheet is one row: the nearest open pharmacy, how far, its status, and the route', async ({ page }) => {
   await start(page, world(kamppi));
-  await expectAt(page, 'peek');
+  await toRow(page);
   const answer = row(page);
   await expect(answer.getByRole('heading', { level: 3 })).toHaveText('Kampin apteekki');
   await expect(answer).toContainText('130 m');
@@ -82,8 +111,8 @@ test('at its lowest the sheet is one row: the nearest open pharmacy, how far, it
   // One row and the handle: the map has the rest of the screen.
   const top = (await rest(handle(page))).y;
   expect(SCREEN - top).toBeLessThan(110);
-  // The card and the list are not there yet, for the eye or for a screen reader.
-  await expect(allButton(page)).toBeHidden();
+  // The card and the list are not there, for the eye or for a screen reader.
+  await expect(listButton(page)).toBeHidden();
   await expect(rows(page).first()).toBeHidden();
   await expect(page.getByRole('heading', { name: 'Lähin auki nyt', level: 2 })).toHaveCount(1);
 
@@ -92,78 +121,93 @@ test('at its lowest the sheet is one row: the nearest open pharmacy, how far, it
   await expect(page.getByRole('dialog').getByRole('heading', { level: 2 })).toHaveText('Kampin apteekki');
 });
 
-test('the handle goes one place up at a time, and from the list back down', async ({ page }) => {
+test('the app opens at the card: the answer, one way into its details, and the others one row under it', async ({ page }) => {
   await start(page, world(kamppi));
-  const low = (await rest(handle(page))).y;
-
-  // The card: everything about the nearest one, and the way to the list under it.
-  await handle(page).click();
   await expectAt(page, 'half');
   const middle = (await rest(handle(page))).y;
   await expect(card(page).getByRole('heading', { level: 3 })).toHaveText('Kampin apteekki');
   await expect(card(page).getByRole('link', { name: 'Soita: Kampin apteekki' })).toBeInViewport();
-  await expect(allButton(page)).toBeInViewport();
-  await expect(allButton(page)).toHaveText('Kaikki 6 apteekkia');
-  // The list waits below: not to be seen, and not to be reached by the keyboard or a screen reader.
+  // The others: their heading and how many, right under the card, and the list itself waits below.
+  await expect(listButton(page)).toBeInViewport({ ratio: 1 });
+  await expect(listButton(page)).toHaveText('Muut lähellä 5 apteekkia');
   await expect(rows(page).first()).toBeHidden();
   // The row has given way to the card: the pharmacy is named once.
   await expect(page.getByRole('heading', { name: 'Kampin apteekki', level: 3 })).toHaveCount(1);
-  // Never more than 60 % of the screen, and clearly more than the row. The handle's middle is 13 px under the sheet's top.
+  // Never more than 60 % of the screen: the map stays in view above. The handle's middle is 13 px under the sheet's top.
   expect(SCREEN - middle + 13).toBeLessThanOrEqual(SCREEN * 0.6 + 1);
-  expect(low - middle).toBeGreaterThanOrEqual(120);
 
-  // The list: nearly the whole screen, under the bar.
+  // The handle at the card opens the card's pharmacy, in full.
+  await expect(handle(page)).toHaveAccessibleName('Näytä tiedot: Kampin apteekki');
   await handle(page).click();
+  const details = page.getByRole('dialog');
+  await expect(details.getByRole('heading', { level: 2 })).toHaveText('Kampin apteekki');
+  await expect(handle(page)).toHaveAccessibleName('Näytä vähemmän');
+  expect((await rest(handle(page))).y).toBeLessThan(110);
+  // Closed, the card again.
+  await page.keyboard.press('Escape');
+  await expect(details).toBeHidden();
+  await expectAt(page, 'half');
+  expect(Math.abs((await rest(handle(page))).y - middle)).toBeLessThan(2);
+
+  // The list, in one press: nearly the whole screen, under the bar.
+  await listButton(page).click();
   await expectAt(page, 'expanded');
-  const high = (await rest(handle(page))).y;
-  expect(high).toBeLessThan(110);
+  expect((await rest(handle(page))).y).toBeLessThan(110);
   await expect(rows(page)).toHaveCount(5);
   await expect(rows(page).first()).toBeInViewport();
-  await expect(allButton(page)).toBeHidden();
+  await expect(listButton(page)).toBeHidden();
   await expect(page.getByRole('button', { name: /Hae toinen paikka/ }).first()).toBeInViewport();
 
-  // And down again, to the row.
+  // From the list the handle goes down to the row, and from the row one place up, to the card.
   await handle(page).click();
   await expectAt(page, 'peek');
-  expect(Math.abs((await rest(handle(page))).y - low)).toBeLessThan(2);
+  const low = (await rest(handle(page))).y;
+  expect(low - middle).toBeGreaterThanOrEqual(120);
   await expect(rows(page).first()).toBeHidden();
-});
-
-test('"Kaikki 6 apteekkia" under the card opens the list', async ({ page }) => {
-  await start(page, world(kamppi));
   await handle(page).click();
   await expectAt(page, 'half');
+  expect(Math.abs((await rest(handle(page))).y - middle)).toBeLessThan(2);
+});
+
+test('"Muut lähellä" under the card opens the list', async ({ page }) => {
+  await start(page, world(kamppi));
+  await expectAt(page, 'half');
   await rest(handle(page));
-  await allButton(page).click();
+  await listButton(page).click();
   await expectAt(page, 'expanded');
   await rest(handle(page));
   await expect(rows(page).first()).toBeInViewport();
   // The button has gone, and focus with it to what it promised: the first pharmacy of the list.
-  await expect(allButton(page)).toBeHidden();
+  await expect(listButton(page)).toBeHidden();
   await expect(page.locator('ol > li h3 button').first()).toBeFocused();
   await expect(rows(page)).toHaveText(['Yliopiston apteekki', 'Hietalahden apteekki', 'Apteekki Runeberginkatu 6', 'Töölön apteekki', 'Kruununhaan apteekki']);
 });
 
 test('the sheet follows a drag between its three places, and settles on the nearest', async ({ page }) => {
   await start(page, world(kamppi));
-  // Where the three places are, learnt from the handle.
-  const low = (await rest(handle(page))).y;
-  await handle(page).click();
-  const middle = (await rest(handle(page))).y;
-  await handle(page).click();
-  const high = (await rest(handle(page))).y;
-  await handle(page).click();
-  await expectAt(page, 'peek');
+  const { low, middle, high } = await places(page);
   const lower = low - middle;
   const upper = middle - high;
+  const details = page.getByRole('dialog');
 
+  // Down by most of the way to the row: it settles there.
+  await drag(page, await rest(handle(page)), lower * 0.7);
+  await expectAt(page, 'peek');
+  expect(Math.abs((await rest(handle(page))).y - low)).toBeLessThan(2);
   // Up by most of the way to the card: it settles there.
   await drag(page, await rest(handle(page)), -lower * 0.7);
   await expectAt(page, 'half');
   expect(Math.abs((await rest(handle(page))).y - middle)).toBeLessThan(2);
   await expect(card(page).getByRole('heading', { level: 3 })).toBeInViewport();
-  // On to the list.
+  // On up from the card: the card's pharmacy, in full. The card stays in the sheet until it is let go.
   await drag(page, await rest(handle(page)), -upper * 0.7);
+  await expect(details.getByRole('heading', { level: 2 })).toHaveText('Kampin apteekki');
+  await expect(handle(page)).toHaveAccessibleName('Näytä vähemmän');
+  await page.keyboard.press('Escape');
+  await expectAt(page, 'half');
+
+  // The list, by its way under the card.
+  await listButton(page).click();
   await expectAt(page, 'expanded');
   await expect(rows(page).first()).toBeInViewport();
   // A short drag doesn't count: it settles back where it was.
@@ -178,23 +222,23 @@ test('the sheet follows a drag between its three places, and settles on the near
   expect(Math.abs((await rest(handle(page))).y - low)).toBeLessThan(2);
   await expect(rows(page).first()).toBeHidden();
 
-  // In one pull from the row to the list, past the card.
+  // In one pull from the row, past the card: the pharmacy in full. Closed, the row again.
   await drag(page, await rest(handle(page)), -(low - high) - 40);
-  await expectAt(page, 'expanded');
+  await expect(details.getByRole('heading', { level: 2 })).toHaveText('Kampin apteekki');
+  await page.keyboard.press('Escape');
+  await expectAt(page, 'peek');
   // And in one from the list to the row.
+  await handle(page).click();
+  await listButton(page).click();
+  await expectAt(page, 'expanded');
   await drag(page, await rest(handle(page)), low - high + 40);
   await expectAt(page, 'peek');
 });
 
 test('below the open list the whole sheet is the handle, and a drag by a button is not a press of it', async ({ page }) => {
   await start(page, world(kamppi));
-  const low = (await rest(handle(page))).y;
-  await handle(page).click();
-  const middle = (await rest(handle(page))).y;
-  await handle(page).click();
-  await handle(page).click();
-  await expectAt(page, 'peek');
-  await rest(handle(page));
+  const { low, middle } = await places(page);
+  await toRow(page);
 
   // By the pharmacy's name in the row.
   await drag(page, await rest(row(page).getByRole('heading', { level: 3 })), -(low - middle) * 0.7);
@@ -230,12 +274,8 @@ test('below the open list the whole sheet is the handle, and a drag by a button 
 
 test('thrown, the sheet goes one place the way it was thrown', async ({ page }) => {
   await start(page, world(kamppi));
-  const low = (await rest(handle(page))).y;
-  await handle(page).click();
-  const middle = (await rest(handle(page))).y;
-  await handle(page).click();
-  await handle(page).click();
-  await expectAt(page, 'peek');
+  const { low, middle } = await places(page);
+  await toRow(page);
   // Less than half the way to the card: let go at rest it would fall back. Thrown, it goes on.
   const flick = Math.min(80, (low - middle) * 0.3);
   await drag(page, await rest(handle(page)), -flick, 'thrown');
@@ -253,7 +293,6 @@ test('a control under the edge of the screen opens the sheet when it takes focus
   // A short screen: the card is taller than the 60 % the sheet may take, and its last link lies under the edge.
   await page.setViewportSize({ width: 390, height: 480 });
   await start(page, world(kamppi));
-  await handle(page).click();
   await expectAt(page, 'half');
   await rest(handle(page));
   await expect(rows(page).first()).toBeHidden();
@@ -269,14 +308,14 @@ test('a control under the edge of the screen opens the sheet when it takes focus
   expect((await page.getByRole('button', { name: /Hae toinen paikka/ }).first().boundingBox())!.y).toBeLessThan(80);
   expect(await page.evaluate(() => window.scrollY)).toBe(0);
 
-  // The same for "Kaikki 6 apteekkia" under the edge. It goes away as the list opens, so the list it promised takes the focus.
+  // The way to the list is not under the edge even here: it lies over the card's later sections, right under its first.
+  // It goes away as the list opens, so the list it promised takes the focus.
   await handle(page).click();
   await handle(page).click();
   await expectAt(page, 'half');
   await rest(handle(page));
-  const more = (await allButton(page).boundingBox())!;
-  expect(more.y).toBeGreaterThan(480);
-  await allButton(page).focus();
+  await expect(listButton(page)).toBeInViewport();
+  await listButton(page).click();
   await expectAt(page, 'expanded');
   await rest(handle(page));
   const first = page.locator('ol > li h3 button').first();
@@ -299,7 +338,7 @@ test('hours unknown nearby: the row is the nearest pharmacy, and its button is t
   // Hours coverage (provisional). Around Kamppi nothing has opening hours; the one pharmacy known to be open is 14 km away.
   const unlisted = kamppi.map((pharmacy): TilePharmacy => ({ ...pharmacy, hours: { kind: 'missing' } }));
   await start(page, world([...unlisted, farOpen]));
-  await expectAt(page, 'peek');
+  await toRow(page);
   const answer = row(page, 'Lähin apteekki');
   await expect(answer.getByRole('heading', { level: 3 })).toHaveText('Kampin apteekki');
   await expect(answer).toContainText('130 m');
@@ -324,9 +363,7 @@ test('nothing open: the sheet starts at the card, with 112 in view, and the row 
   await expect(first.getByRole('link', { name: '112' })).toHaveAttribute('href', 'tel:112');
 
   // Pulled down to the row, for the map: no route to a closed door, and 112 is the row's button.
-  await handle(page).click();
-  await handle(page).click();
-  await expectAt(page, 'peek');
+  await toRow(page);
   const answer = row(page, 'Avautuu ensimmäisenä');
   await expect(answer.getByRole('heading', { level: 3 })).toHaveText('Kampin apteekki');
   await expect(answer).toContainText('Kiinni, avautuu huomenna klo 9');
@@ -368,7 +405,7 @@ test.describe('a pharmacy’s details in the sheet', () => {
 
   test('they open at a middle height: the map and the pharmacy’s marker stay in view above them, and the map still moves', async ({ page }) => {
     await start(page, world(kamppi));
-    await expectAt(page, 'peek');
+    await toRow(page);
     await route(page).click();
     await expect(details(page).getByRole('heading', { level: 2 })).toHaveText('Kampin apteekki');
     await expect(details(page).getByRole('heading', { level: 2 })).toBeFocused();
@@ -389,10 +426,9 @@ test.describe('a pharmacy’s details in the sheet', () => {
     await expect(handle(page)).toHaveAccessibleName('Näytä lisää');
   });
 
-  test('a press on the card’s name opens them as a row of the list does, and closed they give the card back', async ({ page }) => {
+  test('a press on the card’s name opens them in full, and closed they give the card back', async ({ page }) => {
     await fakeReports(page);
     await start(page, world(kamppi));
-    await handle(page).click();
     await expectAt(page, 'half');
     await rest(handle(page));
     const name = card(page).getByRole('button', { name: 'Kampin apteekki', exact: true });
@@ -400,11 +436,11 @@ test.describe('a pharmacy’s details in the sheet', () => {
     const heading = details(page).getByRole('heading', { level: 2 });
     await expect(heading).toHaveText('Kampin apteekki');
     await expect(heading).toBeFocused();
-    // At the middle, like the details of any pharmacy: the map stays in view above them.
-    await expect(handle(page)).toHaveAccessibleName('Näytä lisää');
-    await rest(handle(page));
+    // Fully up: the card is the answer, and this is everything else about it.
+    await expect(handle(page)).toHaveAccessibleName('Näytä vähemmän');
+    expect((await rest(handle(page))).y).toBeLessThan(110);
     // What the card has no room for: the week's hours, the contacts, both map apps, the medicine search, the report row.
-    await expect(details(page).getByText('Joka päivä 8.00–21.00')).toBeVisible();
+    await expect(details(page).getByText('Joka päivä 8.00–21.00')).toBeInViewport();
     await expect(details(page).getByRole('link', { name: 'kamppi@apteekki.example' })).toHaveCount(1);
     await expect(details(page).locator('a[data-route]')).toBeInViewport({ ratio: 1 });
     await expect(details(page).getByRole('link', { name: /Reitti Google Mapsissa/ })).toHaveCount(1);
@@ -418,13 +454,34 @@ test.describe('a pharmacy’s details in the sheet', () => {
     await expect(name).toBeFocused();
   });
 
+  test('anywhere on the card’s head is the same press: its heading, the address, how far, the chevron', async ({ page }) => {
+    await start(page, world(kamppi));
+    await expectAt(page, 'half');
+    await rest(handle(page));
+    const head = card(page);
+    const spots = [
+      head.getByRole('heading', { name: 'Lähin auki nyt', level: 2 }),
+      head.getByText('Urho Kekkosen katu 1', { exact: true }),
+      head.getByText('130 m', { exact: true }),
+      head.locator('svg').filter({ has: page.locator('path[d="M9.5 6l6 6-6 6"]') }).first(),
+    ];
+    for (const spot of spots) {
+      const box = (await spot.boundingBox())!;
+      await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+      await expect(details(page).getByRole('heading', { level: 2 })).toHaveText('Kampin apteekki');
+      await expect(handle(page)).toHaveAccessibleName('Näytä vähemmän');
+      await page.keyboard.press('Escape');
+      await expect(details(page)).toBeHidden();
+      await expectAt(page, 'half');
+      await rest(handle(page));
+    }
+  });
+
   test('the status line under the card’s name belongs to the same press', async ({ page }) => {
     // Without the pharmacy that closes at nine, the nearest open one is open until midnight: its card has a status line and no timeline.
     await start(page, world(kamppi.slice(1)));
-    await handle(page).click();
     await expectAt(page, 'half');
-    await rest(handle(page));
-    await expect(card(page).getByRole('heading', { level: 3 })).toHaveText('Yliopiston apteekki');
+    await rest(handle(page));    await expect(card(page).getByRole('heading', { level: 3 })).toHaveText('Yliopiston apteekki');
     const status = (await card(page).getByText('Auki klo 24 asti', { exact: true }).boundingBox())!;
     await page.mouse.click(status.x + status.width / 2, status.y + status.height / 2);
     await expect(details(page).getByRole('heading', { level: 2 })).toHaveText('Yliopiston apteekki');
@@ -438,6 +495,7 @@ test.describe('a pharmacy’s details in the sheet', () => {
     // A short screen, so that the list of six is longer than the open sheet.
     await page.setViewportSize({ width: 390, height: 560 });
     await start(page, world(kamppi));
+    await toRow(page);
     await route(page).click();
     await expect(details(page)).toBeVisible();
     await details(page).getByRole('button', { name: 'Sulje' }).click();
@@ -448,7 +506,7 @@ test.describe('a pharmacy’s details in the sheet', () => {
 
     // From the open list, scrolled: the details come at the middle, and the list comes back as it was.
     await handle(page).click();
-    await handle(page).click();
+    await listButton(page).click();
     await expectAt(page, 'expanded');
     await rest(handle(page));
     const last = rows(page).last();
@@ -471,6 +529,7 @@ test.describe('a pharmacy’s details in the sheet', () => {
 
   test('the handle takes them fully up and back to the middle', async ({ page }) => {
     await start(page, world(kamppi));
+    await toRow(page);
     await route(page).click();
     const middle = (await rest(handle(page))).y;
     await handle(page).click();
@@ -486,6 +545,7 @@ test.describe('a pharmacy’s details in the sheet', () => {
   test('a finger drags them down to the row, and that closes them; up, and they are fully open', async ({ page, browserName }) => {
     test.skip(browserName !== 'chromium', 'Playwright moves a finger across the screen only through Chromium DevTools.');
     await start(page, world(kamppi));
+    await toRow(page);
     const low = (await rest(handle(page))).y;
     await route(page).click();
     await expect(details(page)).toBeVisible();
@@ -513,6 +573,7 @@ test.describe('a pharmacy’s details in the sheet', () => {
   test('at the middle nothing in them scrolls; fully up they scroll, and from their top a pull down takes the sheet down', async ({ page, browserName }) => {
     test.skip(browserName !== 'chromium', 'Playwright moves a finger across the screen only through Chromium DevTools.');
     await start(page, world(kamppi));
+    await toRow(page);
     await route(page).click();
     await expect(details(page)).toBeVisible();
     const middle = (await rest(handle(page))).y;
@@ -542,9 +603,8 @@ test.describe('a pharmacy’s details in the sheet', () => {
   test('the open list does the same: from its top a pull down takes the sheet to the card', async ({ page, browserName }) => {
     test.skip(browserName !== 'chromium', 'Playwright moves a finger across the screen only through Chromium DevTools.');
     await start(page, world(kamppi));
-    await handle(page).click();
     const middle = (await rest(handle(page))).y;
-    await handle(page).click();
+    await listButton(page).click();
     const high = (await rest(handle(page))).y;
     await expectAt(page, 'expanded');
     await finger(page, await rest(rows(page).first()), (middle - high) * 0.7);
@@ -558,7 +618,7 @@ test.describe('with a finger', () => {
 
   test('a tap on the handle moves the sheet', async ({ page }) => {
     await start(page, world(kamppi));
-    await expectAt(page, 'peek');
+    await toRow(page);
     const at = await rest(handle(page));
     await page.touchscreen.tap(at.x, at.y);
     await expectAt(page, 'half');
@@ -566,14 +626,22 @@ test.describe('with a finger', () => {
 
   test('a tap on the row, beside its button, raises the sheet to the card', async ({ page }) => {
     await start(page, world(kamppi));
-    await expectAt(page, 'peek');
+    await toRow(page);
     const name = await rest(row(page).getByRole('heading', { level: 3 }));
     await page.touchscreen.tap(name.x, name.y);
     await expectAt(page, 'half');
     await expect(page.getByRole('dialog')).toBeHidden();
-    // At the card a tap on plain text does nothing: only the lowest sheet is one big handle.
+    // At the card the whole head is one press, its heading too: the pharmacy in full.
     const label = await rest(card(page).getByRole('heading', { level: 2 }));
     await page.touchscreen.tap(label.x, label.y);
+    await expect(page.getByRole('dialog').getByRole('heading', { level: 2 })).toHaveText('Kampin apteekki');
+    await page.keyboard.press('Escape');
+    await expectAt(page, 'half');
+    await expect(page.getByRole('dialog')).toBeHidden();
+    // Below the head a tap between its sections does nothing: only the lowest sheet is one big handle.
+    await rest(handle(page));
+    const rowsBox = (await card(page).getByRole('button', { name: /^Ei varastossa\? Seuraava auki/ }).boundingBox())!;
+    await page.touchscreen.tap(rowsBox.x + rowsBox.width / 2, rowsBox.y - 8);
     await expectAt(page, 'half');
     await expect(page.getByRole('dialog')).toBeHidden();
     // The card's name is a button: a tap on it opens the pharmacy's details.
@@ -587,7 +655,7 @@ test.describe('with a finger', () => {
   test('a tap by a thumb that rolls a few pixels still presses the button under it, and the sheet stays', async ({ page, browserName }) => {
     test.skip(browserName !== 'chromium', 'Playwright moves a finger across the screen only through Chromium DevTools.');
     await start(page, world(kamppi));
-    await expectAt(page, 'peek');
+    await toRow(page);
     const devtools = await page.context().newCDPSession(page);
     const roll = async (from: { x: number; y: number }, by: number) => {
       const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd', y?: number) =>
@@ -627,19 +695,19 @@ test.describe('with a finger', () => {
   test('a finger drags the sheet from the row to the card and on to the list', async ({ page, browserName }) => {
     test.skip(browserName !== 'chromium', 'Playwright moves a finger across the screen only through Chromium DevTools. In WebKit it can tap, which the test above does.');
     await start(page, world(kamppi));
-    const low = (await rest(handle(page))).y;
-    await handle(page).click();
-    const middle = (await rest(handle(page))).y;
-    await handle(page).click();
-    const high = (await rest(handle(page))).y;
-    await handle(page).click();
-    await expectAt(page, 'peek');
+    const { low, middle, high } = await places(page);
+    await toRow(page);
 
     // By the row itself, not only by the handle: below the open list the whole sheet takes the finger.
     await finger(page, await rest(row(page).getByRole('heading', { level: 3 })), -(low - middle) * 0.7);
     await expectAt(page, 'half');
     expect(Math.abs((await rest(handle(page))).y - middle)).toBeLessThan(2);
+    // On up from the card: the card's pharmacy in full. Closed, the card; the list is the way under it.
     await finger(page, await rest(handle(page)), -(middle - high) * 0.7);
+    await expect(page.getByRole('dialog').getByRole('heading', { level: 2 })).toHaveText('Kampin apteekki');
+    await page.keyboard.press('Escape');
+    await expectAt(page, 'half');
+    await listButton(page).click();
     await expectAt(page, 'expanded');
     await expect(rows(page).first()).toBeInViewport();
     // Open, the list is the list's: a finger that moves up on it scrolls it, and the sheet stays.

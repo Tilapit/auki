@@ -37,12 +37,18 @@ import styles from './ResultsView.module.css';
 
 export interface ResultsOptions {
   /**
-   * Phone: where the sheet starts. By default at its lowest, the one row; at the card when
-   * nothing is open, so that the emergency number is in view from the start.
+   * Phone: where the sheet starts. By default at the card: the answer, with the way into its
+   * details and the way to the others (DESIGN-LOG.md, 28 Nov 2026).
    */
   sheet?: 'peek' | 'half' | 'expanded';
   /** 'classic' shows the sheet as it was before the compact one, for the comparison in /dev/states. */
   sheetStyle?: 'classic';
+  /**
+   * /dev/states only: the first view as it was until 28 Nov 2026, for a before and after. The
+   * sheet starts at the row, the card's name opens the details at the middle height, a pull
+   * up from the card shows the list, and "Kaikki N apteekkia" is the way to it.
+   */
+  firstView?: 'before';
   /** Start with a pharmacy's details open. */
   detailId?: string;
   /** Start with the counter card open. */
@@ -148,7 +154,10 @@ export function ResultsView({ scene, ...options }: { scene: Scene } & ResultsOpt
   // In the lead, nothing nearby is open as far as hours can say: on the phone the sheet starts
   // at the card, as it does when nothing is open at all.
   const dutyLeads = dutyAt === 'lead';
-  const startsAtCard = (nothingOpen || dutyLeads) && !classic;
+  // The sheet starts at the card, the answer (DESIGN-LOG.md, 28 Nov 2026). Before that, at the
+  // row, and at the card only when the card had to be seen first.
+  const before = options.firstView === 'before';
+  const startsAtCard = !classic && (!before || nothingOpen || dutyLeads);
   const [sheet, setSheet] = useState<SheetState>(options.sheet ?? (options.detailId || startsAtCard ? 'half' : 'peek'));
   const [detailId, setDetailId] = useState(options.detailId);
   const { onDetail } = options;
@@ -211,16 +220,18 @@ export function ResultsView({ scene, ...options }: { scene: Scene } & ResultsOpt
   const detail = listed ?? (detailId ? options.findInArea?.(detailId) : undefined);
   const selectedId = detailId ?? (unlisted?.lead ?? nearestOpen ?? firstToOpen)?.id;
   // A pharmacy's details open in the phone's sheet at its middle height, whatever it showed
-  // before, so that the map and the pharmacy's marker are in view above them.
-  const open = (pharmacyId: string) => {
+  // before, so that the map and the pharmacy's marker are in view above them. From the card,
+  // which is the answer and has its route and its call already, they open in full.
+  const open = (pharmacyId: string, at: SheetState = 'half') => {
     if (!detailId) {
       sheetBefore.current = sheet;
       opener.current = pressed.current ?? document.activeElement;
     }
     setDetailId(pharmacyId);
-    setSheet('half');
+    setSheet(at);
   };
   const select = (pharmacy: Pharmacy) => open(pharmacy.id);
+  const openFully = (pharmacy: Pharmacy) => open(pharmacy.id, 'expanded');
   // Closed from the details themselves, the sheet shows what it showed before them.
   const close = () => {
     if (!detailId) return;
@@ -551,6 +562,8 @@ export function ResultsView({ scene, ...options }: { scene: Scene } & ResultsOpt
 
   const hasNotices = !!scene.user.approximate || (stale && scene.dataFrom !== undefined) || missing.length > 0;
   const hasCard = !!lead || !!nearestOpen || !!firstToOpen;
+  /** The pharmacy the card is about. */
+  const cardShown = lead ?? nearestOpen ?? firstToOpen;
   // Without a card (out-of-date data has a notice in its place) the line stands by itself, under the notices.
   const lineAlone = !!cardProvider && !!cardSite && !hasCard;
   // Closed pharmacies none of which says when it opens leave no card: the lookup then stands by itself.
@@ -618,8 +631,14 @@ export function ResultsView({ scene, ...options }: { scene: Scene } & ResultsOpt
       sheetStyle={options.sheetStyle}
       peek={stale ? undefined : classic ? classicPeek : row}
       status={<LiveStatus message={message} />}
-      // The card is the sheet's middle place. Under it, the way to the list, when there is more to see.
-      listLabel={!stale && hasCard && hasLists ? t.results.allPharmacies(arranged.total) : undefined}
+      // The card is the sheet's middle place. Under it, the way to the list, when there is more to see:
+      // the list's own heading, with how many it holds (before 28 Nov 2026, "Kaikki N apteekkia").
+      listLabel={!stale && hasCard && hasLists ? (before ? t.results.allPharmacies(arranged.total) : t.results.others) : undefined}
+      listCount={before ? undefined : t.results.pharmacyCount(others.length + closedGroup.length)}
+      // A pull up from the card opens the card's pharmacy in full, as a press on the card does.
+      onPullUp={!before && cardShown && !stale ? () => openFully(cardShown) : undefined}
+      pullLabel={cardShown && t.card.details(fullNameOf(cardShown))}
+      firstView={options.firstView}
       lead={
         hasNotices || hasCard || lineAlone || dutyAlone ? (
           <div className={styles.content} data-reveal={options.reveal || undefined}>
@@ -641,6 +660,7 @@ export function ResultsView({ scene, ...options }: { scene: Scene } & ResultsOpt
                 country={country}
                 onRoute={select}
                 onSelect={select}
+                onOpen={before ? undefined : openFully}
                 onShowCard={showCard}
                 onMedicine={openMedicine}
                 medicineSite={cardSite}
@@ -665,6 +685,7 @@ export function ResultsView({ scene, ...options }: { scene: Scene } & ResultsOpt
                 country={country}
                 onRoute={select}
                 onSelect={select}
+                onOpen={before ? undefined : openFully}
                 onShowCard={showCard}
                 onMedicine={openMedicine}
                 medicineSite={cardSite}
@@ -675,7 +696,7 @@ export function ResultsView({ scene, ...options }: { scene: Scene } & ResultsOpt
             )}
 
             {!lead && !nearestOpen && firstToOpen && (
-              <NothingOpenCard pharmacy={firstToOpen} distance={scene.distance} onSelect={select} onMedicine={openMedicine} medicineSite={cardSite} duty={dutySlots}>
+              <NothingOpenCard pharmacy={firstToOpen} distance={scene.distance} onSelect={select} onOpen={before ? undefined : openFully} onMedicine={openMedicine} medicineSite={cardSite} duty={dutySlots}>
                 {banner}
               </NothingOpenCard>
             )}

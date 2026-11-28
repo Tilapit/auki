@@ -126,3 +126,7 @@ The steps' wording from apteekki.fi as it shows on a phone, 28 Nov 2026 (`wordin
 ## Old hours, said plainly, 28 Nov 2026 (`old-hours/`)
 
 For the pull request "Old hours, said plainly", from `/dev/states` in Chromium on a Mac, on invented pharmacies on Mon 23 Nov 2026: on a phone, the card in light and dark with the line under the timeline, the card in English, a pharmacy's details in the dark with the line under the status, the too-late card with the line under the warning, and a pharmacy without a number, whose line has no call (`phone.jpg`); and the same at desktop size (`desktop.jpg`).
+
+## The first view on a phone, 28 Nov 2026 (`first-view/`)
+
+For the pull request "The first view on a phone", from a production build's `/dev/states` in Chromium on a Mac: before and after at 390 × 844, the first view and one step on, in light (`light.jpg`) and in dark (`dark.jpg`); where the sheet rests at the card on a 390 × 664 screen, about Safari's visible area on an iPhone, in Helsinki, in Riga and where nothing is open, and the first view in English (`fold.jpg`); and the desktop panel with the card's chevron (`desktop.jpg`).

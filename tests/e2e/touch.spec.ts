@@ -94,6 +94,14 @@ async function live(page: Page) {
   await page.waitForTimeout(300);
 }
 
+/** Since 28 Nov 2026 the sheet starts at the card: down to the row by its handle, so that the map has the screen. */
+async function toRow(page: Page, screen: Awaited<ReturnType<typeof touchscreen>>) {
+  const grab = (await page.locator('[data-grab]').boundingBox())!;
+  await screen.drag({ x: grab.x + grab.width / 2, y: grab.y + grab.height / 2 }, { x: grab.x + grab.width / 2, y: (page.viewportSize()?.height ?? 844) - 20 }, 12);
+  await expect(page.locator('[data-sheet]')).toHaveAttribute('data-sheet', 'peek');
+  await page.waitForTimeout(400);
+}
+
 test.describe('with a finger', () => {
   test.skip(({ browserName }) => browserName !== 'chromium', 'Dragging and pinching need real touch input, which only Chromium’s DevTools can give.');
 
@@ -157,12 +165,9 @@ test.describe('with a finger', () => {
     expect(await moved({ x: 48, y: top - 5 }), 'above the sheet, left').toBeLessThan(-90);
     expect(await moved({ x: 342, y: top - 5 }), 'above the sheet, right').toBeLessThan(-90);
     expect(await sheetTop()).toBe(top);
-    await expect(page.locator('[data-sheet]')).toHaveAttribute('data-sheet', 'peek');
-    // Around the handle itself the strip is still the handle's: the sheet comes up with the finger.
-    await screen.drag({ x: 195, y: top - 5 }, { x: 195, y: top - 240 }, 12);
     await expect(page.locator('[data-sheet]')).toHaveAttribute('data-sheet', 'half');
-    await page.locator('[data-grab]').click();
-    await page.locator('[data-grab]').click();
+    // Around the handle itself the strip is still the handle's: the sheet goes down with the finger, to the row.
+    await screen.drag({ x: 195, y: top - 5 }, { x: 195, y: top + 330 }, 12);
     await expect(page.locator('[data-sheet]')).toHaveAttribute('data-sheet', 'peek');
     await page.waitForTimeout(400);
 
@@ -185,6 +190,7 @@ test.describe('with a finger', () => {
   test('a pinch with one finger on a marker zooms the map, never the page', async ({ page }) => {
     await live(page);
     const screen = await touchscreen(page);
+    await toRow(page, screen);
     const on = await centreOf(marker(page, /^Kampin apteekki/));
     const beside = { x: on.x - 110, y: on.y + 140 };
     const before = await zoom(page);

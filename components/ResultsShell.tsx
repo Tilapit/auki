@@ -32,6 +32,8 @@ const FINGER_TAP_PX = 12;
 const FLING = 0.5;
 /** Pulled this far above the card, the sheet already shows the list it is on its way to. */
 const LIST_FROM_PX = 24;
+/** Under the way to the list at the card, the sheet's own space before the screen's edge: the button has room inside it too. */
+const LEAD_FOOT = 8;
 /** A mouse that lets go after a drag clicks whatever is under it, within this time of letting go. */
 const CLICK_AFTER_DRAG_MS = 400;
 
@@ -77,6 +79,17 @@ interface Props {
   lead?: ReactNode;
   /** Phone, sheet at `half`: the label of the button under the card that opens the list. Left out when there is no list to open. */
   listLabel?: string;
+  /** Beside that label, how many the list holds. With it the button is a row with the list's own heading, under the last section of the card that fits. */
+  listCount?: string;
+  /**
+   * A pull up from the card, or a press on the handle there, opens the card's pharmacy in full
+   * instead of the list (Apple Maps' place card). The list is then the button's.
+   */
+  onPullUp?: () => void;
+  /** The handle's name at the card when a pull up opens the pharmacy: what it opens. */
+  pullLabel?: string;
+  /** /dev/states only: the first view as it was until 28 Nov 2026 (ResultsView's option of the same name). */
+  firstView?: 'before';
   /** The lists, under the lead. */
   children?: ReactNode;
   distance?: 'walking' | 'straight';
@@ -114,10 +127,11 @@ interface Props {
  * Desktop: list panel on the left, map on the right. The list comes before the map in
  * the document, so it is first in the tab order (PLAN.md section 9).
  */
-export function ResultsShell({ place, updated, barLine, title, sheet, onSheetChange, sheetStyle, status, peek, lead, listLabel, children, distance, map, mapLabel, detail, detailOpen, detailFold, overlays, emergencyInFooter = true, onRefresh, onPlace, dataFrom, onPrescription, focusTitle }: Props) {
+export function ResultsShell({ place, updated, barLine, title, sheet, onSheetChange, sheetStyle, status, peek, lead, listLabel, listCount, onPullUp, pullLabel, firstView, children, distance, map, mapLabel, detail, detailOpen, detailFold, overlays, emergencyInFooter = true, onRefresh, onPlace, dataFrom, onPrescription, focusTitle }: Props) {
   const { t, f } = useI18n();
   const titleRef = useRef<HTMLHeadingElement>(null);
   const peekRef = useRef<HTMLDivElement>(null);
+  const footerRef = useRef<HTMLDivElement>(null);
   const leadRef = useRef<HTMLDivElement>(null);
   const moreRef = useRef<HTMLDivElement>(null);
   const listsRef = useRef<HTMLDivElement>(null);
@@ -164,22 +178,53 @@ export function ResultsShell({ place, updated, barLine, title, sheet, onSheetCha
 
   // At `half` the sheet is as tall as the card and the button under it. Measured at every
   // place the sheet rests in, so it is known before the sheet is pulled up to it.
+  // Since 28 Nov 2026 the sheet rests under the last whole section of the card that fits in 60 %
+  // of the screen with the way to the list under it (data-fold, as a pharmacy's details do), and
+  // that way is lifted to lie right under the section: it is always in view, and nothing is cut in half.
   const [leadHeight, setLeadHeight] = useState<number>();
+  const [leadLift, setLeadLift] = useState(0);
+  /** Whether the way to the list is in view at the card. Where what must be seen first leaves it no room, it is not, and a pull up is the way to the list again. */
+  const [moreInView, setMoreInView] = useState(true);
+  const folds = firstView !== 'before';
   useEffect(() => {
     const element = leadRef.current;
     if (!element) return;
     const measure = () => {
+      const full = element.offsetHeight;
+      if (!full) return;
       const more = moreRef.current;
-      // From the top of the card to the bottom of the button under it, the gap between them included.
-      const height = more ? more.getBoundingClientRect().bottom - element.getBoundingClientRect().top : element.offsetHeight;
-      setLeadHeight((last) => (element.offsetHeight ? Math.round(height) : last));
+      // The gap between the card and the button, and the button: not where it is drawn, which the lift moves.
+      const gap = more ? parseFloat(getComputedStyle(element.parentElement ?? element).rowGap) || 0 : 0;
+      const moreHeight = more ? gap + more.offsetHeight : 0;
+      let fold = full;
+      if (folds) {
+        const top = element.getBoundingClientRect().top;
+        const sections = [...element.querySelectorAll<HTMLElement>('[data-fold]')];
+        const bottomOf = (section: HTMLElement) => Math.round(section.getBoundingClientRect().bottom - top);
+        const bottoms = sections.map(bottomOf).filter((bottom) => bottom > 0 && bottom < full);
+        bottoms.push(full);
+        // The sheet shows 60 % of the screen at most: the handle (26 px), the button under the card, the space under it (FOOT), and the screen's own inset at its foot.
+        const inset = footerRef.current ? parseFloat(getComputedStyle(footerRef.current).paddingBottom) || 0 : 0;
+        const room = window.innerHeight * 0.6 - 26 - LEAD_FOOT - inset - moreHeight;
+        // What must be seen first (112 where nothing is open, a warning, the one known to be open) is never under the button.
+        const keep = Math.max(0, ...sections.filter((section) => section.dataset.fold === 'keep').map(bottomOf));
+        fold = Math.max(keep, bottoms.filter((bottom) => bottom <= room).pop() ?? bottoms[0]);
+        fold = bottoms.find((bottom) => bottom >= fold) ?? full;
+        setMoreInView(!more || fold <= room);
+      }
+      setLeadLift(full - fold);
+      setLeadHeight(Math.round(fold + moreHeight));
     };
     measure();
     const observer = new ResizeObserver(measure);
     observer.observe(element);
     if (moreRef.current) observer.observe(moreRef.current);
-    return () => observer.disconnect();
-  }, [hasLead, hasMore]);
+    window.addEventListener('resize', measure);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener('resize', measure);
+    };
+  }, [hasLead, hasMore, folds]);
 
   // A sheet that doesn't collapse (searching, a problem, out-of-date data) is as tall as its
   // content: the map is told how much of it that covers, so that the dot stays in view above it.
@@ -219,7 +264,10 @@ export function ResultsShell({ place, updated, barLine, title, sheet, onSheetCha
   const stops: Stop[] = detailOpen ? ['half', 'expanded'] : classic ? ['peek', 'expanded'] : hasPeek ? ['peek', 'half', 'expanded'] : ['half', 'expanded'];
   // A press on the handle goes one place up, and from the top back to the lowest.
   const next = stops[(stops.indexOf(at as Stop) + 1) % stops.length];
-  const handleLabel = detailOpen ? (next === 'expanded' ? t.results.showMore : t.results.showLess) : next === 'half' ? t.results.showMore : next === 'expanded' ? t.results.expandSheet : t.results.collapseSheet;
+  // Below the open list, up from the card is the card's pharmacy in full, not the list.
+  const pullOpens = !!onPullUp && !detailOpen && !classic && at !== 'expanded' && (!hasMore || moreInView);
+  const handleLabel = detailOpen ? (next === 'expanded' ? t.results.showMore : t.results.showLess) : next === 'half' ? t.results.showMore : next === 'expanded' ? (pullOpens && pullLabel ? pullLabel : t.results.expandSheet) : t.results.collapseSheet;
+  const onHandle = () => (pullOpens && next === 'expanded' ? onPullUp?.() : onSheetChange?.(next));
 
   // What the listeners below read: always the latest, without being set up again.
   const current = { at, detailOpen: !!detailOpen };
@@ -298,6 +346,8 @@ export function ResultsShell({ place, updated, barLine, title, sheet, onSheetCha
       if (!card) return nearest(offset);
       // A pharmacy's details stay in the sheet until it is let go at the row.
       if (row && !detailOpen && offset > (row.offset + card.offset) / 2) return 'peek';
+      // Pulled up from the card towards the pharmacy's details, the card stays until they open.
+      if (pullOpens) return 'half';
       return offset > card.offset - LIST_FROM_PX ? 'half' : 'expanded';
     };
     const show = (stop: Stop) => {
@@ -357,6 +407,8 @@ export function ResultsShell({ place, updated, barLine, title, sheet, onSheetCha
       panel.style.removeProperty('user-select');
       panel.style.removeProperty('-webkit-user-select');
       shell.style.removeProperty('--map-pad');
+      // Let go fully up from the card: the card's pharmacy opens in full.
+      if (pullOpens && settles === 'expanded') return onPullUp?.();
       show(settles);
     };
     window.addEventListener('pointermove', move);
@@ -400,7 +452,11 @@ export function ResultsShell({ place, updated, barLine, title, sheet, onSheetCha
   // (The list itself is out of reach until it is opened: see the stylesheet.)
   const onFocus = (event: ReactFocusEvent<HTMLDivElement>) => {
     if (at !== 'half' || window.matchMedia(DESKTOP).matches) return;
-    if (event.target.getBoundingClientRect().bottom <= window.innerHeight) return;
+    // Out of sight: under the screen's edge, or under the way to the list, which lies over the card's last sections.
+    // (Only while the card is shown: a pharmacy's details hide it, and then it has no place at all.)
+    const more = moreRef.current;
+    const edge = Math.min(window.innerHeight, !detailOpen && leadLift && more?.offsetHeight && !more.contains(event.target) ? more.getBoundingClientRect().top : Infinity);
+    if (event.target.getBoundingClientRect().bottom <= edge) return;
     if (moreRef.current?.contains(event.target)) toList.current = true;
     else focused.current = event.target;
     onSheetChange?.('expanded');
@@ -421,12 +477,14 @@ export function ResultsShell({ place, updated, barLine, title, sheet, onSheetCha
   const vars = {
     ...(peekHeight ? { '--peek': `${peekHeight}px` } : {}),
     ...(leadHeight ? { '--lead': `${leadHeight}px` } : {}),
+    ...(leadLift ? { '--lead-lift': `${leadLift}px` } : {}),
+    ...(folds && hasMore ? { '--lead-foot': `${LEAD_FOOT}px` } : {}),
     ...(detailOpen && detailFold ? { '--detail-fold': `${detailFold}px` } : {}),
     ...(sheet === 'static' && staticHeight ? { '--static-pad': `${staticHeight}px` } : {}),
   } as CSSProperties;
 
   return (
-    <div ref={shellRef} className={styles.shell} data-sheet={at} data-sheet-style={sheetStyle} data-detail={detailOpen || undefined} style={vars}>
+    <div ref={shellRef} className={styles.shell} data-sheet={at} data-sheet-style={sheetStyle} data-detail={detailOpen || undefined} data-first={firstView} style={vars}>
       {/* As tall as the part of the sheet that shows at its lowest and at the card: the drag reads them. */}
       <span ref={peekProbe} aria-hidden="true" className={styles.peekProbe} />
       <span ref={halfProbe} aria-hidden="true" className={styles.halfProbe} />
@@ -461,7 +519,7 @@ export function ResultsShell({ place, updated, barLine, title, sheet, onSheetCha
         </header>
 
         {toggles && (
-          <button type="button" className={styles.grabber} data-grab aria-expanded={at !== 'peek'} aria-label={handleLabel} onClick={() => onSheetChange?.(next)}>
+          <button type="button" className={styles.grabber} data-grab aria-expanded={at !== 'peek'} aria-label={handleLabel} onClick={onHandle}>
             <span aria-hidden="true" />
           </button>
         )}
@@ -509,9 +567,18 @@ export function ResultsShell({ place, updated, barLine, title, sheet, onSheetCha
                 <div className={styles.more} inert={at !== 'half'}>
                   <div className={styles.moreBox}>
                     <div ref={moreRef}>
-                      <Button trailing="chevron" onClick={openList}>
-                        {listLabel}
-                      </Button>
+                      {listCount !== undefined ? (
+                        // The list's own heading and how many it holds, as a row the width of the sheet.
+                        <button type="button" className={styles.moreRow} onClick={openList}>
+                          <span className={styles.moreTitle}>{listLabel}</span>{' '}
+                          <span className={styles.moreCount}>{listCount}</span>
+                          <Icon name="chevron" size={20} className={styles.moreChevron} />
+                        </button>
+                      ) : (
+                        <Button trailing="chevron" onClick={openList}>
+                          {listLabel}
+                        </Button>
+                      )}
                     </div>
                   </div>
                 </div>
@@ -521,7 +588,7 @@ export function ResultsShell({ place, updated, barLine, title, sheet, onSheetCha
               </div>
             </div>
           </main>
-          <div className={styles.footer}>
+          <div ref={footerRef} className={styles.footer}>
             <SiteFooter variant="panel" distance={distance} emergency={emergencyInFooter} dataFrom={dataFrom} onPrescription={onPrescription} />
           </div>
         </div>

@@ -12,6 +12,7 @@ import { ActionBar, ActionButton, Row, RowGroup } from './Actions';
 import { Button } from './Button';
 import { CrossGlyph } from './CrossGlyph';
 import { cx } from './cx';
+import { Icon } from './Icon';
 import { HoursChecked } from './HoursChecked';
 import { Measure } from './Measure';
 import { OpenStatus } from './OpenStatus';
@@ -39,6 +40,11 @@ interface Props {
   country?: CountryInfo;
   onRoute?: (pharmacy: Pharmacy) => void;
   onSelect?: (pharmacy: Pharmacy) => void;
+  /**
+   * Opens this pharmacy's details in full: a press anywhere on the card's head, which then shows
+   * a chevron. Left out (the "before" of /dev/states), the head opens them as a row does.
+   */
+  onOpen?: (pharmacy: Pharmacy) => void;
   onShowCard?: () => void;
   /** Opens the medicine dialog for this pharmacy's country, and that service's address. Left out where the country has no stock search of its own. */
   onMedicine?: () => void;
@@ -79,6 +85,7 @@ export function NearestOpenCard({
   country,
   onRoute,
   onSelect,
+  onOpen,
   onShowCard,
   onMedicine,
   medicineSite,
@@ -106,59 +113,66 @@ export function NearestOpenCard({
   return (
     <section className={styles.card} aria-labelledby={`${id}-h`}>
       {duty?.lead}
-      <h2 id={`${id}-h`} className={styles.label}>
-        {t.results.nearestOpen}
-      </h2>
-
-      <CardHead pharmacy={pharmacy} address={address} distance={distance} onSelect={onSelect}>
+      <CardHead
+        label={
+          <h2 id={`${id}-h`} className={styles.label}>
+            {t.results.nearestOpen}
+          </h2>
+        }
+        pharmacy={pharmacy}
+        address={address}
+        distance={distance}
+        onSelect={onSelect}
+        onOpen={onOpen}
+      >
         {ehditko.kind === 'none' && <OpenStatus status={pharmacy.status} strong className={styles.status} />}
+
+        {ehditko.kind === 'timeline' && (
+          <div className={cx(styles.timeline, tight && styles.tight)}>
+            <p className="visually-hidden">
+              {t.card.arrive} <time dateTime={ehditko.arrive}>{f.clock(ehditko.arrive)}</time>. {t.card.closes}{' '}
+              <time dateTime={ehditko.closes}>{f.clock(ehditko.closes)}</time>. {t.card.slack(f.minutes(ehditko.slackMin, true))}.
+            </p>
+            <div aria-hidden="true">
+              <div className={styles.ends}>
+                <span>{t.card.arrive}</span>
+                <span>{t.card.closes}</span>
+              </div>
+              <div className={styles.line}>
+                <span className={cx(styles.clock, 'tnum')}>{f.clock(ehditko.arrive)}</span>
+                <span className={styles.track}>
+                  <span className={styles.bar} />
+                  <span className={styles.closing} />
+                  <span className={styles.arrival} />
+                </span>
+                <span className={cx(styles.clock, 'tnum')}>{f.clock(ehditko.closes)}</span>
+              </div>
+              <p className={styles.slack}>{t.card.slack(f.minutes(ehditko.slackMin))}</p>
+            </div>
+          </div>
+        )}
+
+        {/* Hours checked over a year ago: under the status line, or under the timeline in its place. Part of the head's press; its call link stands above it. */}
+        {!tooLate && <HoursChecked pharmacy={pharmacy} place="card" />}
+
+        {pharmacy.dispensing === false && <p className={styles.context}>{t.status.noPrescriptions}</p>}
+
+        {/* With the first one to open named below, when the others open would only repeat it. */}
+        {closerClosed > 0 && (firstToOpen || closedOpens) && (
+          <p className={styles.context}>
+            {t.results.closerClosed(closerClosed)}
+            {!firstToOpen && closedOpens && ` ${t.results.mostOpenTomorrow(f.hourRange(closedOpens.from, closedOpens.to))}`}
+          </p>
+        )}
+
+        {closerUnknown > 0 && <p className={styles.context}>{t.results.closerUnknown(closerUnknown)}</p>}
       </CardHead>
 
-      {ehditko.kind === 'timeline' && (
-        <div className={cx(styles.timeline, tight && styles.tight)}>
-          <p className="visually-hidden">
-            {t.card.arrive} <time dateTime={ehditko.arrive}>{f.clock(ehditko.arrive)}</time>. {t.card.closes}{' '}
-            <time dateTime={ehditko.closes}>{f.clock(ehditko.closes)}</time>. {t.card.slack(f.minutes(ehditko.slackMin, true))}.
-          </p>
-          <div aria-hidden="true">
-            <div className={styles.ends}>
-              <span>{t.card.arrive}</span>
-              <span>{t.card.closes}</span>
-            </div>
-            <div className={styles.line}>
-              <span className={cx(styles.clock, 'tnum')}>{f.clock(ehditko.arrive)}</span>
-              <span className={styles.track}>
-                <span className={styles.bar} />
-                <span className={styles.closing} />
-                <span className={styles.arrival} />
-              </span>
-              <span className={cx(styles.clock, 'tnum')}>{f.clock(ehditko.closes)}</span>
-            </div>
-            <p className={styles.slack}>{t.card.slack(f.minutes(ehditko.slackMin))}</p>
-          </div>
-        </div>
-      )}
-
-      {/* Hours checked over a year ago: under the status line, or under the timeline in its place. */}
-      {!tooLate && <HoursChecked pharmacy={pharmacy} place="card" />}
-
-      {pharmacy.dispensing === false && <p className={styles.context}>{t.status.noPrescriptions}</p>}
-
-      {/* With the first one to open named below, when the others open would only repeat it. */}
-      {closerClosed > 0 && (firstToOpen || closedOpens) && (
-        <p className={styles.context}>
-          {t.results.closerClosed(closerClosed)}
-          {!firstToOpen && closedOpens && ` ${t.results.mostOpenTomorrow(f.hourRange(closedOpens.from, closedOpens.to))}`}
-        </p>
-      )}
-
-      {closerUnknown > 0 && <p className={styles.context}>{t.results.closerUnknown(closerUnknown)}</p>}
-
-      {duty?.note}
+      {duty?.note && <div data-fold="keep">{duty.note}</div>}
 
       {tooLate ? (
         <>
-          <div className={styles.late}>
+          <div className={styles.late} data-fold="keep">
             <p className={styles.lateTitle}>{t.card.tooLate}</p>
             <p className={styles.lateDetail}>
               {rich(t.card.tooLateDetail, {
@@ -177,7 +191,7 @@ export function NearestOpenCard({
             )}
           </div>
           {nextOpen && nextWay ? (
-            <div className={styles.promoted}>
+            <div className={styles.promoted} data-fold="keep">
               <p className={styles.promotedLabel}>{t.card.nextOpen}</p>
               <div className={styles.head}>
                 <span className={styles.glyph}>
@@ -198,7 +212,7 @@ export function NearestOpenCard({
                   )}
                 </div>
               </div>
-              <ActionBar>
+              <ActionBar fold>
                 {/* The next one may be the far one from the wider search: too far to promise a walk. */}
                 <ActionButton
                   primary
@@ -219,17 +233,17 @@ export function NearestOpenCard({
           ) : (
             onMedicine &&
             medicineSite && (
-              <RowGroup>
+              <RowGroup fold>
                 <MedicineRowItem onOpen={onMedicine} site={medicineSite} />
               </RowGroup>
             )
           )}
           {/* Too late for the one that is open: the pharmacy on duty is another way forward. */}
-          {duty?.row && <RowGroup>{duty.row}</RowGroup>}
+          {duty?.row && <RowGroup fold="keep">{duty.row}</RowGroup>}
         </>
       ) : (
         <>
-          <ActionBar>
+          <ActionBar fold>
             <ActionButton primary icon={walk ? 'walk' : 'directions'} aria-label={(walk ? t.card.routeLabel : t.card.directionsLabel)(label)} onClick={() => onRoute?.(pharmacy)}>
               {t.card.route}
             </ActionButton>
@@ -241,7 +255,7 @@ export function NearestOpenCard({
             <MedicineAction onOpen={onMedicine} site={medicineSite} />
           </ActionBar>
           {((nextOpen && nextDetails) || country || duty?.row) && (
-            <RowGroup>
+            <RowGroup fold={duty?.row ? 'keep' : true}>
               {/* The nearer ones are closed: the pharmacy on duty may be nearer than ours. Our answer stays first, the lookup is the first row under it. */}
               {duty?.row}
               {nextOpen && nextDetails && (
@@ -295,34 +309,41 @@ function CounterRow({ country, onOpen }: { country: CountryInfo; onOpen?: () => 
 }
 
 interface HeadProps {
+  /** The card's heading ("Lähin auki nyt"): part of the same press. */
+  label: ReactNode;
   pharmacy: Pharmacy;
   address?: string;
   distance: Scene['distance'];
   onSelect?: (pharmacy: Pharmacy) => void;
-  /** The status line, where the card has one right under the head: it belongs to the same press. */
+  /** Opens the details in full. With it the head shows a chevron, and a press anywhere on it does this. */
+  onOpen?: (pharmacy: Pharmacy) => void;
+  /** The status line, the timeline and the lines that say what lies nearer: they belong to the same press. */
   children?: ReactNode;
 }
 
 /**
- * The head of a card: the cross, the name, the address and how far. The name is the one
- * control, with its hit area stretched over the head and the status line under it, as in the
- * list's rows: a press opens the pharmacy's details (hours, contacts, routes, the medicine
- * search, the report row), which the card itself has no room for.
+ * The head of a card: its heading, the cross, the name, the address and how far, with the
+ * status under them. One press, anywhere on it: the pharmacy's details (hours, contacts, routes,
+ * the medicine search, the report row), which the card itself has no room for. The name is the
+ * one control, for the keyboard and screen readers, with its hit area stretched over the whole
+ * head; the chevron says that the head opens, as a place does in Apple's Maps.
  */
-function CardHead({ pharmacy, address, distance, onSelect, children }: HeadProps) {
+function CardHead({ label, pharmacy, address, distance, onSelect, onOpen, children }: HeadProps) {
   const i18n = useI18n();
   const name = displayName(i18n, pharmacy);
   const way = travel(i18n, pharmacy, distance);
+  const press = onOpen ?? onSelect;
   return (
-    <div className={styles.opener}>
+    <div className={cx(styles.opener, onOpen && styles.opens)} data-fold>
+      {label}
       <div className={styles.head}>
         <span className={styles.glyph}>
           <CrossGlyph state={glyphFor(pharmacy.status)} size={24} />
         </span>
         <div className={styles.who}>
           <h3 className={styles.name}>
-            {onSelect ? (
-              <button type="button" className={styles.nameButton} onClick={() => onSelect(pharmacy)}>
+            {press ? (
+              <button type="button" className={styles.nameButton} onClick={() => press(pharmacy)}>
                 {name}
               </button>
             ) : (
@@ -339,6 +360,7 @@ function CardHead({ pharmacy, address, distance, onSelect, children }: HeadProps
             <Measure short={way.secondary.short} long={way.secondary.long || way.secondary.short} />
           </p>
         </div>
+        {onOpen && <Icon name="chevron" size={20} className={styles.chevron} />}
       </div>
       {children}
     </div>
@@ -354,7 +376,7 @@ function FirstToOpen({ pharmacy, distance, onSelect }: { pharmacy: Pharmacy; dis
   const id = useId();
   const way = travel(i18n, pharmacy, distance);
   return (
-    <section className={styles.first} aria-labelledby={`${id}-h`}>
+    <section className={styles.first} aria-labelledby={`${id}-h`} data-fold>
       <h2 id={`${id}-h`} className={styles.label}>
         {i18n.t.results.opensFirst}
       </h2>
@@ -401,6 +423,7 @@ interface HoursUnknownProps {
   country?: CountryInfo;
   onRoute?: (pharmacy: Pharmacy) => void;
   onSelect?: (pharmacy: Pharmacy) => void;
+  onOpen?: (pharmacy: Pharmacy) => void;
   onShowCard?: () => void;
   onMedicine?: () => void;
   medicineSite?: string;
@@ -415,7 +438,7 @@ interface HoursUnknownProps {
  * nearest leads, with what we don't know said plainly and the call button first. The nearest
  * one known to be open stays as a line under it. Nothing here guesses at hours.
  */
-export function HoursUnknownCard({ pharmacy, city, distance, count, knownOpen, knownOpenWithStreet, hoursListed, country, onRoute, onSelect, onShowCard, onMedicine, medicineSite, duty, children }: HoursUnknownProps) {
+export function HoursUnknownCard({ pharmacy, city, distance, count, knownOpen, knownOpenWithStreet, hoursListed, country, onRoute, onSelect, onOpen, onShowCard, onMedicine, medicineSite, duty, children }: HoursUnknownProps) {
   const i18n = useI18n();
   const { t, f, locale } = i18n;
   const id = useId();
@@ -427,22 +450,29 @@ export function HoursUnknownCard({ pharmacy, city, distance, count, knownOpen, k
 
   return (
     <section className={styles.card} aria-labelledby={`${id}-h`}>
-      <h2 id={`${id}-h`} className={styles.label}>
-        {t.results.nearestUnlisted}
-      </h2>
-
-      <CardHead pharmacy={pharmacy} address={address} distance={distance} onSelect={onSelect}>
+      <CardHead
+        label={
+          <h2 id={`${id}-h`} className={styles.label}>
+            {t.results.nearestUnlisted}
+          </h2>
+        }
+        pharmacy={pharmacy}
+        address={address}
+        distance={distance}
+        onSelect={onSelect}
+        onOpen={onOpen}
+      >
         <OpenStatus status={pharmacy.status} strong className={styles.status} />
+
+        {pharmacy.dispensing === false && <p className={styles.context}>{t.status.noPrescriptions}</p>}
+
+        <p className={styles.context}>
+          {t.results.unlistedNearby(count)} {pharmacy.phone ? t.results.unlistedCall : t.results.unlistedNoPhone}
+        </p>
       </CardHead>
 
-      {pharmacy.dispensing === false && <p className={styles.context}>{t.status.noPrescriptions}</p>}
-
-      <p className={styles.context}>
-        {t.results.unlistedNearby(count)} {pharmacy.phone ? t.results.unlistedCall : t.results.unlistedNoPhone}
-      </p>
-
       {/* The call comes first: it is the one way to know before the walk. */}
-      <ActionBar>
+      <ActionBar fold>
         {pharmacy.phone && (
           <ActionButton primary icon="phone" href={`tel:${pharmacy.phone.replace(/\s/g, '')}`} aria-label={t.card.callLabel(label)}>
             {t.card.call}
@@ -455,7 +485,7 @@ export function HoursUnknownCard({ pharmacy, city, distance, count, knownOpen, k
       </ActionBar>
 
       {((knownOpen && knownDetails) || country || duty?.row) && (
-        <RowGroup>
+        <RowGroup fold={(knownOpen && knownDetails) || duty?.row ? 'keep' : true}>
           {knownOpen && knownDetails && (
             <Row
               icon={<CrossGlyph state={glyphFor(knownOpen.status)} size={20} />}
@@ -470,7 +500,7 @@ export function HoursUnknownCard({ pharmacy, city, distance, count, knownOpen, k
         </RowGroup>
       )}
 
-      {duty?.note}
+      {duty?.note && <div data-fold="keep">{duty.note}</div>}
 
       {hoursListed && (
         <p className={styles.coverage}>
@@ -479,7 +509,11 @@ export function HoursUnknownCard({ pharmacy, city, distance, count, knownOpen, k
       )}
 
       {/* With no pharmacy known to be open, the one number that always works stays in view. */}
-      {!knownOpen && <p className={styles.emergency}>{rich(t.footer.emergency, { number: <a href="tel:112">112</a> })}</p>}
+      {!knownOpen && (
+        <p className={styles.emergency} data-fold="keep">
+          {rich(t.footer.emergency, { number: <a href="tel:112">112</a> })}
+        </p>
+      )}
       {children}
     </section>
   );
@@ -490,6 +524,7 @@ interface NothingOpenProps {
   pharmacy: Pharmacy;
   distance: Scene['distance'];
   onSelect?: (pharmacy: Pharmacy) => void;
+  onOpen?: (pharmacy: Pharmacy) => void;
   onMedicine?: () => void;
   medicineSite?: string;
   /** Where pharmacies take turns: the lookup leads, above the first one to open. */
@@ -502,26 +537,36 @@ interface NothingOpenProps {
  * that opens first, and the emergency number kept prominent. No route button: it would lead
  * to a closed door.
  */
-export function NothingOpenCard({ pharmacy, distance, onSelect, onMedicine, medicineSite, duty, children }: NothingOpenProps) {
+export function NothingOpenCard({ pharmacy, distance, onSelect, onOpen, onMedicine, medicineSite, duty, children }: NothingOpenProps) {
   const i18n = useI18n();
   const { t } = i18n;
   const id = useId();
   return (
     <section className={styles.card} aria-labelledby={`${id}-h`}>
       {duty?.lead}
-      <h2 id={`${id}-h`} className={styles.label}>
-        {t.results.opensFirst}
-      </h2>
-      <CardHead pharmacy={pharmacy} address={pharmacy.street} distance={distance} onSelect={onSelect}>
+      <CardHead
+        label={
+          <h2 id={`${id}-h`} className={styles.label}>
+            {t.results.opensFirst}
+          </h2>
+        }
+        pharmacy={pharmacy}
+        address={pharmacy.street}
+        distance={distance}
+        onSelect={onSelect}
+        onOpen={onOpen}
+      >
         <OpenStatus status={pharmacy.status} strong className={styles.status} />
+        <HoursChecked pharmacy={pharmacy} place="card" />
       </CardHead>
-      <HoursChecked pharmacy={pharmacy} place="card" />
       {/* No main actions: there is no route to a closed door. What is worth opening is the hours. */}
-      <RowGroup>
-        <Row icon="clock" title={t.card.showDetails} aria-label={t.card.details(fullName(i18n, pharmacy, true))} onClick={() => onSelect?.(pharmacy)} />
+      <RowGroup fold>
+        <Row icon="clock" title={t.card.showDetails} aria-label={t.card.details(fullName(i18n, pharmacy, true))} onClick={() => (onOpen ?? onSelect)?.(pharmacy)} />
         {onMedicine && medicineSite && <MedicineRowItem onOpen={onMedicine} site={medicineSite} />}
       </RowGroup>
-      <p className={styles.emergency}>{rich(t.footer.emergency, { number: <a href="tel:112">112</a> })}</p>
+      <p className={styles.emergency} data-fold="keep">
+        {rich(t.footer.emergency, { number: <a href="tel:112">112</a> })}
+      </p>
       {children}
     </section>
   );
