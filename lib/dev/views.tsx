@@ -38,6 +38,8 @@ const fromTiles = (result: SearchResult, now = MONDAY_EVENING): Scene => ({ ...t
 const far = { pharmacy: farOpen, meters: distanceMeters(HERE, farOpen) };
 /** Monday 20.57: the nearest open pharmacy closes at 21, three minutes' walk away. */
 const TOO_LATE = MONDAY_EVENING + 16 * 60;
+/** Monday 22.00: the pharmacy checked in June 2024 closed at 21 and opens tomorrow at 8. */
+const CLOSED_AT_TEN = MONDAY_EVENING + 79 * 60;
 /** The nearest by straight line is across the tracks: sixteen minutes on foot. */
 const ACROSS = { n101: { meters: 1300, seconds: 936 } };
 /** Around Kamppi with one pharmacy open, until 21. */
@@ -146,6 +148,7 @@ export const renderers: Record<string, () => ReactNode> = {
   'checked-sheet': () => <ResultsView scene={fromTiles(walkedResultOf(checkedHours))} sheet="peek" detailId="n501" />,
   'checked-no-phone': () => <ResultsView scene={fromTiles(walkedResultOf(checkedHours))} sheet="peek" detailId="n503" />,
   'checked-late': () => <ResultsView scene={fromTiles(walkedResultOf(checkedHours), TOO_LATE)} sheet="half" />,
+  'checked-closed': () => <ResultsView scene={fromTiles(walkedResultOf(checkedHours), CLOSED_AT_TEN)} sheet="peek" detailId="n501" />,
 
   'not-covered': () => <ProblemView kind="notCovered" scene={sceneAt({ source: 'search', lat: 51.5074, lon: -0.1278, label: 'Lontoo' }, '20:41')} country="GB" />,
   'not-covered-unknown': () => <ProblemView kind="notCovered" scene={sceneAt(HERE, '20:41')} />,

@@ -133,12 +133,13 @@ export const groups: ViewGroup[] = [
   {
     id: 'checked',
     title: 'Old hours (provisional): checked more than a year ago, said next to the status',
-    note: 'From tile data on Mon 23 Nov 2026 at 20.41, with invented pharmacies. Where OpenStreetMap\'s check date of the hours is more than a year old and the status rests on those hours, one line says when they were checked, and where there is a number the call is one tap away. No check date, a recent one, or hours that are missing or unclear: no line. The status, the order and the timeline are as they were.',
+    note: 'From tile data on Mon 23 Nov 2026 at 20.41, with invented pharmacies. Where OpenStreetMap\'s check date of the hours is more than a year old and the status rests on those hours, one line says when they were checked, and while the pharmacy is open, where there is a number, the call is one tap away. No check date, a recent one, or hours that are missing or unclear: no line. The status, the order and the timeline are as they were.',
     views: [
       { id: 'checked-card', title: 'Checked in June 2024, closing at 21: the line under the timeline, the call in it' },
       { id: 'checked-sheet', title: 'The same pharmacy\'s details: the line right under the status', ready: 'dialog[open]' },
       { id: 'checked-no-phone', title: 'Closed for the night, checked in May 2023, no number: the line without the call', ready: 'dialog[open]', sizes: PHONE },
       { id: 'checked-late', title: 'Mon 20.57, too late for it: the line under the warning\'s sentence, above its call button', sizes: PHONE },
+      { id: 'checked-closed', title: 'Mon 22.00, the pharmacy of June 2024 closed for the night: the line without the call, though it has a number', ready: 'dialog[open]', sizes: PHONE },
     ],
   },
   {

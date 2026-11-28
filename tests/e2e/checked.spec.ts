@@ -63,3 +63,14 @@ test('a recent check, an old one without a number, and an old date on hours that
   await expect(dialog).toContainText('Aukioloaikoja ei ole merkitty');
   await expect(dialog.locator('[data-checked]')).toHaveCount(0);
 });
+
+test('the call in the line only while the pharmacy is open: at 22 the same pharmacy says when, and no more', async ({ page }) => {
+  // Monday 22.00: Kuusikujan apteekki closed at 21 and opens tomorrow at 8. It has a number.
+  await start(page, world(checkedHours), MONDAY_EVENING + 79 * 60);
+  await page.getByRole('button', { name: 'Kuusikujan apteekki', exact: true }).first().click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog.getByRole('heading', { name: 'Kuusikujan apteekki' })).toBeVisible();
+  await expect(dialog).toContainText('Kiinni, avautuu huomenna klo 8');
+  await expect(dialog.locator('[data-checked]')).toHaveText('Aukioloajat tarkistettu kesäkuussa 2024.');
+  await expect(dialog.locator('[data-checked]').getByRole('link')).toHaveCount(0);
+});
