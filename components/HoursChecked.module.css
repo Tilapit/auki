@@ -1,0 +1,21 @@
+/* One quiet line next to the status: the status keeps its colour and its weight, this line has neither. */
+.line {
+  color: var(--ink-2);
+  font-size: var(--t-s);
+  line-height: 1.45;
+}
+
+/* In the card's column, whose gap is 16px: close under the status line or the timeline it is about. */
+.card {
+  margin-top: -10px;
+}
+
+.block {
+  margin-top: 2px;
+}
+
+/* The call keeps its two words together: a line of its own rather than one word on each. */
+.line a {
+  text-underline-offset: 3px;
+  white-space: nowrap;
+}

@@ -14,6 +14,7 @@ import type { CountryInfo, Pharmacy, Scene } from '@/lib/types';
 import { ActionBar, ActionButton, Row, RowGroup } from './Actions';
 import { IconButton } from './Button';
 import { CrossGlyph } from './CrossGlyph';
+import { HoursChecked } from './HoursChecked';
 import { Icon } from './Icon';
 import { Measure } from './Measure';
 import { ExternalLink, NEW_TAB, NewTabNote } from './NewTab';
@@ -139,6 +140,7 @@ export function PharmacySheet({ pharmacy, distance, city, headingId, nextOpen, n
       <div className={styles.summary}>
         <div>
           <OpenStatus status={pharmacy.status} strong className={styles.status} />
+          <HoursChecked pharmacy={pharmacy} place="block" />
           {/* Hours that are missing or can't be read are the first thing worth correcting. */}
           {hoursUnknown(pharmacy.status) && <p className={styles.fix}>{fix}</p>}
           {pharmacy.dispensing === false && <p className={styles.note}>{t.status.noPrescriptions}</p>}

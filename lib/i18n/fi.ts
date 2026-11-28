@@ -201,6 +201,12 @@ const fi = {
     /** Added when the pharmacy keeps another clock than the device. */
     localTime: (line: string) => `${line} paikallista aikaa`,
     noPrescriptions: 'Ei reseptilääkkeitä',
+    /**
+     * Hours last checked more than a year ago (lib/status.ts): one line next to the status.
+     * {month} is "kesäkuussa 2024". Where there is a number, the second sentence follows as a link that calls.
+     */
+    checked: 'Aukioloajat tarkistettu {month}.',
+    checkedCall: 'Varmista soittamalla.',
     legend: { open: 'Auki', soon: 'Sulkeutuu pian', closed: 'Kiinni', unknown: 'Ajat ei tiedossa' },
   },
   card: {

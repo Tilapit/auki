@@ -79,6 +79,20 @@ export function date(locale: Locale, iso: string): string {
 }
 
 /**
+ * The month of an ISO date as a sentence says when something was done in it: "kesäkuussa 2024" /
+ * "June 2024". Finnish puts the "in" into the word (the inessive: every month's name ends in
+ * "kuu", which takes "-ssa"); the English sentence has its own "in". The year never parts from
+ * its month at a line break.
+ */
+export function inMonth(locale: Locale, iso: string): string {
+  const [y, m] = iso.split('-').map(Number);
+  const first = new Date(Date.UTC(y, m - 1, 1));
+  // The month's name standing alone is the nominative, "kesäkuu" / "June"; in a Finnish date it would be "kesäkuuta".
+  const month = new Intl.DateTimeFormat(INTL[locale], { month: 'long', timeZone: 'UTC' }).format(first);
+  return locale === 'fi' ? `${month}ssa${NBSP}${y}` : `${month}${NBSP}${y}`;
+}
+
+/**
  * Two ISO dates as a range: "12.11.2026–26.11.2026" / "12 Nov 2026 – 26 Nov 2026", or the one
  * date when they are the same day. An en dash: without spaces in Finnish, where the dates have
  * none, and with them in English, where they do.
@@ -135,6 +149,7 @@ export interface Formatters {
   distance: (meters: number, long?: boolean) => string;
   minutes: (value: number, long?: boolean) => string;
   date: (iso: string) => string;
+  inMonth: (iso: string) => string;
   dateRange: (from: string, to: string) => string;
   dayOf: (epochSeconds: number) => string;
   /** On the device's clock, unless a zone is given. */
@@ -153,6 +168,7 @@ export function formatters(locale: Locale): Formatters {
     distance: (meters, long) => distance(locale, meters, long),
     minutes: (value, long) => minutes(locale, value, long),
     date: (iso) => date(locale, iso),
+    inMonth: (iso) => inMonth(locale, iso),
     dateRange: (from, to) => dateRange(locale, from, to),
     dayOf: (epochSeconds) => dayOf(locale, epochSeconds),
     dayAndTime: (epochSeconds, timeZone) => dayAndTime(locale, epochSeconds, timeZone),
