@@ -6,6 +6,8 @@ import { AbroadPairsSheet, AbroadSheet, CardCase, ComponentSheet, HandoffSheet }
 import { StockExample } from '@/components/dev/StockExample';
 import { PharmacySheet as PharmacySheetBefore } from '@/components/dev/before/PharmacySheet';
 import { FirstVisit } from '@/components/FirstVisit';
+import { FirstOnMap } from '@/components/dev/FirstOnMap';
+import { cityForZone } from '@/lib/firstCity';
 import { PlaceSearch } from '@/components/PlaceSearch';
 import { PrivacyPage } from '@/components/PrivacyPage';
 import { ProblemView } from '@/components/ProblemView';
@@ -18,7 +20,7 @@ import { malaga, malagaLate, malagaNear, malagaNoPhone } from '@/lib/fixtures/ma
 import { riga, rigaFarOpen, rigaNothingOpen } from '@/lib/fixtures/riga';
 import { EXAMPLE_MEDICINE } from '@/lib/fixtures/stock';
 import { stress } from '@/lib/fixtures/stress';
-import { HERE, MONDAY_EVENING, NINE_DAYS_LATER, checkedHours, daily, farOpen, indexOf, kamppi, kamppiClosed, resultOf, walkedResultOf, weekly } from '@/lib/fixtures/tiles';
+import { HERE, MONDAY_EVENING, NINE_DAYS_LATER, beyond, checkedHours, daily, farOpen, indexOf, kamppi, kamppiClosed, resultOf, walkedResultOf, weekly } from '@/lib/fixtures/tiles';
 import { toScene } from '@/lib/live';
 import type { Scene } from '@/lib/types';
 import type { SearchResult } from '@/lib/live';
@@ -36,6 +38,8 @@ const fromTiles = (result: SearchResult, now = MONDAY_EVENING): Scene => ({ ...t
 const far = { pharmacy: farOpen, meters: distanceMeters(HERE, farOpen) };
 /** Monday 20.57: the nearest open pharmacy closes at 21, three minutes' walk away. */
 const TOO_LATE = MONDAY_EVENING + 16 * 60;
+/** Monday 22.00: the pharmacy checked in June 2024 closed at 21 and opens tomorrow at 8. */
+const CLOSED_AT_TEN = MONDAY_EVENING + 79 * 60;
 /** The nearest by straight line is across the tracks: sixteen minutes on foot. */
 const ACROSS = { n101: { meters: 1300, seconds: 936 } };
 /** Around Kamppi with one pharmacy open, until 21. */
@@ -46,6 +50,9 @@ const oneOpen = kamppi.map((pharmacy, index) => (index > 0 && pharmacy.hours.kin
 /** id from viewList.ts to what it renders. Fixtures only: no network, no clock. */
 export const renderers: Record<string, () => ReactNode> = {
   'sky-night': () => <FirstVisit sky={at('2026-11-19T18:41:00Z')} />,
+  // The first window on the map (proposal of 28 Nov 2026): Monday 20.41 in Helsinki, the fixture's pharmacies lit as they are then.
+  'first-map-current': () => <FirstVisit sky={at('2026-11-23T18:41:00Z')} />,
+  'first-map-proposed': () => <FirstOnMap city={cityForZone('Europe/Helsinki')!} now={MONDAY_EVENING} pharmacies={[...kamppi, ...beyond, ...checkedHours]} />,
   'sky-late': () => <FirstVisit sky={at('2026-11-20T00:30:00Z')} />,
   'sky-morning': () => <FirstVisit sky={at('2026-11-19T06:10:00Z')} />,
   'sky-golden': () => <FirstVisit sky={at('2026-11-19T13:10:00Z')} />,
@@ -141,6 +148,7 @@ export const renderers: Record<string, () => ReactNode> = {
   'checked-sheet': () => <ResultsView scene={fromTiles(walkedResultOf(checkedHours))} sheet="peek" detailId="n501" />,
   'checked-no-phone': () => <ResultsView scene={fromTiles(walkedResultOf(checkedHours))} sheet="peek" detailId="n503" />,
   'checked-late': () => <ResultsView scene={fromTiles(walkedResultOf(checkedHours), TOO_LATE)} sheet="half" />,
+  'checked-closed': () => <ResultsView scene={fromTiles(walkedResultOf(checkedHours), CLOSED_AT_TEN)} sheet="peek" detailId="n501" />,
 
   'not-covered': () => <ProblemView kind="notCovered" scene={sceneAt({ source: 'search', lat: 51.5074, lon: -0.1278, label: 'Lontoo' }, '20:41')} country="GB" />,
   'not-covered-unknown': () => <ProblemView kind="notCovered" scene={sceneAt(HERE, '20:41')} />,
