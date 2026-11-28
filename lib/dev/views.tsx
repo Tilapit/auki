@@ -5,9 +5,8 @@ import { ResultsView } from '@/components/dev/Results';
 import { AbroadPairsSheet, AbroadSheet, CardCase, ComponentSheet, HandoffSheet } from '@/components/dev/Sheets';
 import { StockExample } from '@/components/dev/StockExample';
 import { PharmacySheet as PharmacySheetBefore } from '@/components/dev/before/PharmacySheet';
-import { FirstMap } from '@/components/FirstMap';
-import { MapScene } from '@/components/MapScene';
 import { FirstVisit } from '@/components/FirstVisit';
+import { FirstOnMap } from '@/components/dev/FirstOnMap';
 import { cityForZone } from '@/lib/firstCity';
 import { PlaceSearch } from '@/components/PlaceSearch';
 import { PrivacyPage } from '@/components/PrivacyPage';
@@ -51,15 +50,7 @@ export const renderers: Record<string, () => ReactNode> = {
   'sky-night': () => <FirstVisit sky={at('2026-11-19T18:41:00Z')} />,
   // The first window on the map (proposal of 28 Nov 2026): Monday 20.41 in Helsinki, the fixture's pharmacies lit as they are then.
   'first-map-current': () => <FirstVisit sky={at('2026-11-23T18:41:00Z')} />,
-  'first-map-proposed': () => (
-    <FirstVisit
-      layout={(parts) => (
-        <MapScene backdrop={<FirstMap city={cityForZone('Europe/Helsinki')!} now={MONDAY_EVENING} pharmacies={[...kamppi, ...beyond, ...checkedHours]} />} left={parts.left} actions={parts.actions}>
-          {parts.headline}
-        </MapScene>
-      )}
-    />
-  ),
+  'first-map-proposed': () => <FirstOnMap city={cityForZone('Europe/Helsinki')!} now={MONDAY_EVENING} pharmacies={[...kamppi, ...beyond, ...checkedHours]} />,
   'sky-late': () => <FirstVisit sky={at('2026-11-20T00:30:00Z')} />,
   'sky-morning': () => <FirstVisit sky={at('2026-11-19T06:10:00Z')} />,
   'sky-golden': () => <FirstVisit sky={at('2026-11-19T13:10:00Z')} />,
