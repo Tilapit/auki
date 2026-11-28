@@ -7,7 +7,6 @@ import { AppMark } from './AppMark';
 import { Button } from './Button';
 import { CrossGlyph } from './CrossGlyph';
 import { DuskScene } from './DuskScene';
-import { MapScene } from './MapScene';
 import styles from './FirstVisit.module.css';
 
 interface Props {
@@ -18,10 +17,11 @@ interface Props {
   /** A fixed moment for the sky, for /dev/states and tests. */
   sky?: SkyAt;
   /**
-   * The map of the time zone's city, dimmed, with its pharmacies lit (FirstMap): the window then
-   * stands on it instead of the dusk scene. A proposal, set only by /dev (DESIGN-LOG.md 28 Nov 2026).
+   * Another layout for the window's parts, in place of the dusk scene: the proposal of the first
+   * window on the map (MapScene with FirstMap, DESIGN-LOG.md 28 Nov 2026). Set only by /dev, and
+   * given rather than imported, so that the first load stays as it is.
    */
-  backdrop?: ReactNode;
+  layout?: (parts: { left: ReactNode; actions: ReactNode; headline: ReactNode }) => ReactNode;
 }
 
 export function Wordmark({ size = 30 }: { size?: number }) {
@@ -35,7 +35,7 @@ export function Wordmark({ size = 30 }: { size?: number }) {
 }
 
 /** First visit: one window, no questions. Location is asked only from the button. */
-export function FirstVisit({ phase = 'ready', onLocate, onSearch, sky, backdrop }: Props) {
+export function FirstVisit({ phase = 'ready', onLocate, onSearch, sky, layout }: Props) {
   const { t } = useI18n();
   const status = useRef<HTMLDivElement>(null);
   const before = useRef(phase);
@@ -46,7 +46,7 @@ export function FirstVisit({ phase = 'ready', onLocate, onSearch, sky, backdrop 
     before.current = phase;
   }, [phase]);
 
-  const onMap = backdrop !== undefined;
+  const onMap = layout !== undefined;
   const actions = (
     <>
       {phase === 'ready' ? (
@@ -68,13 +68,7 @@ export function FirstVisit({ phase = 'ready', onLocate, onSearch, sky, backdrop 
     </>
   );
 
-  if (onMap) {
-    return (
-      <MapScene backdrop={backdrop} left={<Wordmark size={26} />} actions={actions}>
-        <h1>{t.first.headline}</h1>
-      </MapScene>
-    );
-  }
+  if (layout) return layout({ left: <Wordmark size={26} />, actions, headline: <h1>{t.first.headline}</h1> });
 
   return (
     <DuskScene sky={sky} left={<Wordmark />} actions={actions}>

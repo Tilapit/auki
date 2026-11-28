@@ -36,13 +36,15 @@ describe('the map behind the first window stays a proposal', () => {
   const sources = ['app', 'components', 'hooks', 'lib'].flatMap(files);
 
   it('is imported only under /dev', () => {
-    const users = sources.filter((path) => /from '@\/components\/FirstMap'|from '\.\/FirstMap'|from '@\/lib\/firstCity'/.test(readFileSync(path, 'utf8')));
+    // MapScene too: given to the first window rather than imported by it, so the first load stays as it is.
+    const users = sources.filter((path) => /from '(@\/components|\.)\/(FirstMap|MapScene)'|from '@\/lib\/firstCity'/.test(readFileSync(path, 'utf8')));
     expect(users.length).toBeGreaterThan(0);
     for (const path of users) expect(path).toMatch(/(^|\/)(dev)\/|^components\/FirstMap\.tsx$/);
   });
 
   it('is given to the first window only under /dev', () => {
-    const givers = sources.filter((path) => /<FirstVisit[^>]*backdrop=/.test(readFileSync(path, 'utf8')));
+    const givers = sources.filter((path) => /<FirstVisit\s[^>]*layout=/.test(readFileSync(path, 'utf8')));
+    expect(givers.length).toBeGreaterThan(0);
     for (const path of givers) expect(path).toMatch(/(^|\/)dev\//);
   });
 });

@@ -3,6 +3,7 @@
 import { useState, useSyncExternalStore } from 'react';
 import { FirstMap } from '@/components/FirstMap';
 import { FirstVisit } from '@/components/FirstVisit';
+import { MapScene } from '@/components/MapScene';
 import { FIRST_CITIES, cityForZone, deviceZone } from '@/lib/firstCity';
 
 const never = () => () => {};
@@ -18,5 +19,6 @@ export function FirstPreview({ name }: { name?: string }) {
   const [now] = useState(() => Math.floor(Date.now() / 1000));
   if (!onDevice) return null;
   const city = name ? FIRST_CITIES.find((one) => one.name.toLowerCase() === name) : cityForZone(deviceZone());
-  return <FirstVisit backdrop={city ? <FirstMap city={city} now={now} /> : undefined} />;
+  if (!city) return <FirstVisit />;
+  return <FirstVisit layout={(parts) => <MapScene backdrop={<FirstMap city={city} now={now} />} left={parts.left} actions={parts.actions}>{parts.headline}</MapScene>} />;
 }
