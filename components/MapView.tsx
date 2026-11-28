@@ -780,7 +780,7 @@ export function MapView({ scene, needsStreet, selectedId, nearestOpenId, onSelec
           return (
             <span key={pharmacy.id} data-pin={pharmacy.id} className={cx(styles.pin, selected && styles.front)} style={{ '--order': lit.indexOf(pharmacy) } as CSSProperties}>
               <span className={styles.body}>
-                <MapMarker pharmacy={pharmacy} distance={scene.distance} label={markerLabel(pharmacy)} selected={selected} onSelect={onSelect} />
+                <MapMarker pharmacy={pharmacy} distance={scene.distance} label={markerLabel(pharmacy)} selected={selected} nearest={pharmacy.id === nearestOpenId} onSelect={onSelect} />
                 {selected && (
                   <span aria-hidden="true" className={cx(styles.name, overlay.nameAbove && styles.above)}>
                     {pharmacy.name ?? pharmacy.street ?? t.app.fallbackName}

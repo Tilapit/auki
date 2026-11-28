@@ -41,6 +41,8 @@ export interface MapPalette {
   /** The walking route, and what lies under it: a white casing by day, the line's own glow in the dark. */
   route: string;
   routeUnder: string;
+  /** The route's glow, a wider, blurred line under both (DESIGN-LOG.md 28 Nov 2026): with the nearest open pharmacy's halo, the only things on the map that glow. */
+  routeGlow: string;
 }
 
 /** PLAN.md section 6, "Map style": the light column. */
@@ -62,6 +64,7 @@ export const DAY: MapPalette = {
   waterLabel: '#6c8db5',
   route: '#2f5ca6',
   routeUnder: '#ffffff',
+  routeGlow: '#2f5ca6',
 };
 
 /** PLAN.md section 6, "Map style": the dark column. */
@@ -81,6 +84,7 @@ export const NIGHT: MapPalette = {
   waterLabel: '#3f5f8f',
   route: '#8bbaec',
   routeUnder: '#8bbaec',
+  routeGlow: '#8bbaec',
 };
 
 /**
@@ -103,6 +107,7 @@ export const DUSK: MapPalette = {
   waterLabel: '#6c8ec2',
   route: '#8bbaec',
   routeUnder: '#8bbaec',
+  routeGlow: '#8bbaec',
 };
 
 function mix(a: string, b: string, t: number): string {
@@ -164,6 +169,7 @@ export const AREA_ICON = 'pharmacy-';
 export const ROUTE_SOURCE = 'route';
 export const ROUTE_LAYER = 'route';
 export const ROUTE_UNDER_LAYER = 'route-under';
+export const ROUTE_GLOW_LAYER = 'route-glow';
 /** No route: the source is there from the start, so a line can be given to it at any time. */
 export const NO_ROUTE = { type: 'FeatureCollection' as const, features: [] as never[] };
 export const routeData = (line: Line | undefined) => (line ? { type: 'Feature' as const, properties: {}, geometry: line } : NO_ROUTE);
@@ -300,6 +306,14 @@ export function buildStyle(options: StyleOptions): StyleSpecification {
       },
     },
     // The walking route: over the streets and the roofs it follows, under every name and every pharmacy.
+    // First its glow, soft and wide, in both themes: the answer's way, lit like the answer.
+    {
+      id: ROUTE_GLOW_LAYER,
+      type: 'line',
+      source: ROUTE_SOURCE,
+      layout: { 'line-cap': 'round', 'line-join': 'round' },
+      paint: light ? { 'line-color': c.routeGlow, 'line-width': 28, 'line-blur': 18, 'line-opacity': 0.34 } : { 'line-color': c.routeGlow, 'line-width': 30, 'line-blur': 20, 'line-opacity': 0.42 },
+    },
     {
       id: ROUTE_UNDER_LAYER,
       type: 'line',
