@@ -1290,6 +1290,14 @@ Entry format:
 - Not checked: whether the names in OpenStreetMap are the names Lääkehaku's list shows (research file, "What I could not check").
 - Status: the steps and the number by Janne's request; the wording and the calls above provisional.
 
+## 2026-11-28: The medicine dialog's steps in apteekki.fi's own words
+- Where: `medicine.services.apteekkiFi.steps` and `.words` in `lib/i18n/`, `MedicineDialog`; `docs/research/medicine-availability.md`; `tests/e2e/medicine.spec.ts`; the `medicine-fi`, `medicine-fi-typed` and `medicine-stock` views
+- Change: Janne's wording of 28 Nov 2026, checked from a screen recording of the site on a phone. The three steps are now: 1. Paina oikean pakkauksen kohdalla ”Saatavuus ja hinta”. 2. Paina ”Etsi lähin apteekki” ja salli sijainti. 3. Etsi listasta <the pharmacy>. Sen kohdalla Varastossa-sarakkeessa lukee Kyllä tai Ei.
+- Why: The first wording ("Valitse pakkaus", and "Varastossa: Kyllä" as one label) was written before anyone had watched the site on a phone. A pack is chosen by pressing its "Saatavuus ja hinta"; the list asks for the location; and "Varastossa" is a column heading, with "Kyllä" or "Ei" under it.
+- In English as before: the site's words stay in Finnish, each followed by its meaning in brackets, and none of them breaks.
+- Nothing else changed: the lead, the last line with the number, the link, what is sent.
+- Status: the wording Janne's; the English provisional.
+
 ## 2026-11-28: Old hours, said plainly: hours checked more than a year ago say when, next to the status (provisional in its details)
 - Where: `checkedLongAgo` in `lib/status.ts`, `Pharmacy.checkedLongAgo` set in `toPharmacy` (`lib/live.ts`), `inMonth` in `lib/format.ts`, `status.checked` and `status.checkedCall` in `lib/i18n/`; `components/HoursChecked.tsx`, rendered in `NearestOpenCard` (the card, the late warning, "Avautuu ensimmäisenä") and `PharmacySheet`; PLAN.md section 5; `tests/unit/checked.test.ts`, `tests/e2e/checked.spec.ts`; the views `checked-card`, `checked-sheet`, `checked-no-phone` and `checked-late`, and `sheet` and `details-after` (the Helsinki fixture's pharmacy checked in September 2023)
 - Change: Janne's request of 28 Nov 2026. On a Saturday he found a pharmacy in Espoo closed that the app called open until 18; its hours in OpenStreetMap were last checked on 4 Jun 2024, and the pharmacy's own listing says it is closed on Saturdays. Now, where the hours were last checked more than a year ago, one line under the status says so: "Aukioloajat tarkistettu kesäkuussa 2024. Varmista soittamalla." / "Hours last checked in June 2024. Call to make sure.", the second sentence a link that calls where the pharmacy has a number. The status, the order of the list and ehditkö are as they were.
