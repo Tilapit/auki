@@ -1,9 +1,10 @@
 # Pharmacy tiles, version 1
 
 The format of the static files the nightly pipeline publishes and the apps read. The web app
-reads them with `lib/tiles.ts`; the iOS app implements the same reading in Swift and checks
-itself against `tests/vectors/`. This document and those vectors are the contract. A change
-that an existing reader could not survive gets a new version in the path.
+reads them with `lib/tiles.ts`; the iOS app, in its own repository
+([Tilapit/auki-ios](https://github.com/Tilapit/auki-ios)), implements the same reading in Swift
+and checks itself against `tests/vectors/`. This document and those vectors are the contract. A
+change that an existing reader could not survive gets a new version in the path.
 
 - All files are JSON, UTF-8, served with gzip or Brotli by the CDN.
 - Instants are **epoch seconds** (UTC). Durations inside a tile are **minutes**.
