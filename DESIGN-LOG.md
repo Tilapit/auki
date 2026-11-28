@@ -1339,3 +1339,10 @@ Entry format:
   - Decision D4 is closed: the name is Auki (Janne, 28 Nov 2026). It still lives in one constant, `lib/brand.ts`, and the README no longer lists it as undecided.
 - Why: Treat will open both repositories, and two versions of the same app in them look careless.
 - Status: done, by Janne's brief.
+
+## 2026-11-28: The old-hours line calls only while the pharmacy is open
+- Where: `HoursChecked` (`isOpenNow` of `lib/status.ts`); `tests/e2e/checked.spec.ts`; the view `checked-closed`. Figure in `design/call-while-open/`
+- Change: Janne's answer of 28 Nov to the open question of the old-hours pull request (#47). "Varmista soittamalla." / "Call to make sure." follows the line only while the pharmacy is open: open, closing soon or open around the clock. Closed, the line says when the hours were checked and stops there, as it already did for a pharmacy without a number.
+- Why: at night the card of the pharmacy that opens first, and the details of any closed one, offered a call to a door no one would answer. The sentence asks the user to check before going; that is a call worth making only while someone is there.
+- Not changed: the line itself and where it stands, the details' own call button, and the late warning's call ("Soita"), whose pharmacy is open.
+- Status: Janne's request.

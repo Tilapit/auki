@@ -130,3 +130,7 @@ For the pull request "Old hours, said plainly", from `/dev/states` in Chromium o
 ## The first view on a phone, 28 Nov 2026 (`first-view/`)
 
 For the pull request "The first view on a phone", from a production build's `/dev/states` in Chromium on a Mac: before and after at 390 × 844, the first view and one step on, in light (`light.jpg`) and in dark (`dark.jpg`); where the sheet rests at the card on a 390 × 664 screen, about Safari's visible area on an iPhone, in Helsinki, in Riga and where nothing is open, and the first view in English (`fold.jpg`); and the desktop panel with the card's chevron (`desktop.jpg`).
+
+## The old-hours call only while open, 28 Nov 2026 (`call-while-open/`)
+
+For the pull request that keeps the old-hours line's call to open pharmacies, from `/dev/states` in Chromium on a Mac, on invented pharmacies on Mon 23 Nov 2026: the same pharmacy's details at 20.41, open until 21, with the call in the line, and at 22.00, closed for the night, without it; in light and in dark (`phone.jpg`).
