@@ -1,4 +1,4 @@
-# Auki (working name)
+# Auki
 
 A web app that finds the nearest open pharmacy, on a map and in a list, and says whether you get there before it closes. For someone in an unfamiliar city in the evening, with a prescription that may be from another country.
 

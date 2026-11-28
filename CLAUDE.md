@@ -1,4 +1,4 @@
-# Auki (working name)
+# Auki
 
 A web app that finds the nearest open pharmacy. A job application project by Janne Lappi for Treat Health, not a Treat product. Website first, with the iOS app on its own track from M2 on.
 
