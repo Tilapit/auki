@@ -18,7 +18,7 @@ import { malaga, malagaLate, malagaNear, malagaNoPhone } from '@/lib/fixtures/ma
 import { riga, rigaFarOpen, rigaNothingOpen } from '@/lib/fixtures/riga';
 import { EXAMPLE_MEDICINE } from '@/lib/fixtures/stock';
 import { stress } from '@/lib/fixtures/stress';
-import { HERE, MONDAY_EVENING, NINE_DAYS_LATER, daily, farOpen, indexOf, kamppi, kamppiClosed, resultOf, walkedResultOf, weekly } from '@/lib/fixtures/tiles';
+import { HERE, MONDAY_EVENING, NINE_DAYS_LATER, checkedHours, daily, farOpen, indexOf, kamppi, kamppiClosed, resultOf, walkedResultOf, weekly } from '@/lib/fixtures/tiles';
 import { toScene } from '@/lib/live';
 import type { Scene } from '@/lib/types';
 import type { SearchResult } from '@/lib/live';
@@ -135,6 +135,12 @@ export const renderers: Record<string, () => ReactNode> = {
   'walking-late-far': () => <ResultsView scene={fromTiles(walkedResultOf(oneOpen, { farOpen: far }), TOO_LATE)} sheet="expanded" />,
   'walking-sheet': () => <ResultsView scene={fromTiles(walkedResultOf(withWeek))} sheet="peek" detailId="n101" />,
   'walking-sheet-unknown': () => <ResultsView scene={fromTiles(walkedResultOf(kamppi))} sheet="peek" detailId="n104" />,
+
+  // Old hours (provisional): checked more than a year ago, said next to the status.
+  'checked-card': () => <ResultsView scene={fromTiles(walkedResultOf(checkedHours))} sheet="half" />,
+  'checked-sheet': () => <ResultsView scene={fromTiles(walkedResultOf(checkedHours))} sheet="peek" detailId="n501" />,
+  'checked-no-phone': () => <ResultsView scene={fromTiles(walkedResultOf(checkedHours))} sheet="peek" detailId="n503" />,
+  'checked-late': () => <ResultsView scene={fromTiles(walkedResultOf(checkedHours), TOO_LATE)} sheet="half" />,
 
   'not-covered': () => <ProblemView kind="notCovered" scene={sceneAt({ source: 'search', lat: 51.5074, lon: -0.1278, label: 'Lontoo' }, '20:41')} country="GB" />,
   'not-covered-unknown': () => <ProblemView kind="notCovered" scene={sceneAt(HERE, '20:41')} />,

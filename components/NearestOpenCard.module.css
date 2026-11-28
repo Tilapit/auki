@@ -30,6 +30,12 @@
   gap: 16px;
 }
 
+/* A link in the head (the call in the line about hours checked long ago) is its own press, above the name's stretched one. */
+.opener a {
+  position: relative;
+  z-index: 1;
+}
+
 /* A head that opens the details in full says so with a chevron, as a place does in Apple's Maps. */
 .opens .head {
   grid-template-columns: 24px minmax(0, 1fr) auto 20px;

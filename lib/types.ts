@@ -53,6 +53,11 @@ export interface Pharmacy {
   dispensing?: boolean;
   /** check_date of the opening hours, ISO date. */
   checkDate?: string;
+  /**
+   * The hours were last checked more than a year before the moment the status is for, and the
+   * status rests on them (`checkedLongAgo` in lib/status.ts): the card and the details say when.
+   */
+  checkedLongAgo?: boolean;
 }
 
 export type Ehditko =
