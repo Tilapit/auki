@@ -1331,6 +1331,15 @@ Entry format:
 - Why: The first thing on a phone has to be the answer, with one plain way into the rest of it. The row was the answer without that way, and the card had the way only on its name.
 - Status: done, by Janne's brief. Provisional within it: the calls above.
 
+## 2026-11-28: The iOS app in its own repository, and the name is Auki
+- Where: `ios/` (removed) and its lines in `.gitignore`; `README.md`, `CLAUDE.md`, `docs/tiles.md`, `design/README.md`; PLAN.md sections 10 (the files), 11 (the iOS track, M7), 12 (the iOS tests) and 13 (D4, D5)
+- Change: Janne's brief of 28 Nov 2026. The iOS app's home is [Tilapit/auki-ios](https://github.com/Tilapit/auki-ios), split from this repository's `ios/` with its history (`git subtree split` at ff72d83). The `ios/` here had fallen behind it (no walking times, no place search), so it is removed.
+  - The iOS decisions from 28 Nov 2026 on are in that repository's own `DESIGN-LOG.md`. The iOS entries above stay here as they were written: they are the history of the pull requests that made them, and so are the figures in `design/ios-i1/` and `design/ios-basics/`.
+  - What the two still share: the tile contract (`docs/tiles.md`), the cases in `tests/vectors/` (written by `npm run vectors`) and the name in `lib/brand.ts`. The iOS repository copies the files into its `Shared/` with its `scripts/refresh-shared.sh`. A change to the time or tile logic is made here first, then the iOS app is made to agree.
+  - Decision D4 is closed: the name is Auki (Janne, 28 Nov 2026). It still lives in one constant, `lib/brand.ts`, and the README no longer lists it as undecided.
+- Why: Treat will open both repositories, and two versions of the same app in them look careless.
+- Status: done, by Janne's brief.
+
 ## 2026-11-28: The old-hours line calls only while the pharmacy is open
 - Where: `HoursChecked` (`isOpenNow` of `lib/status.ts`); `tests/e2e/checked.spec.ts`; the view `checked-closed`. Figure in `design/call-while-open/`
 - Change: Janne's answer of 28 Nov to the open question of the old-hours pull request (#47). "Varmista soittamalla." / "Call to make sure." follows the line only while the pharmacy is open: open, closing soon or open around the clock. Closed, the line says when the hours were checked and stops there, as it already did for a pharmacy without a number.
