@@ -53,7 +53,7 @@ In CI the same things are measured on every push, against a build and with fixtu
 - **A data page** with the pipeline's numbers per country, and when each was last fetched.
 - **A page of what the app sends**, linked from the results footer: every request the app makes, with its address as the browser's own tools show it, what it carries and who receives it; the links the user opens; and what the browser keeps on the device, by the keys the code writes under. Its rows are the entries of the list the Content-Security-Policy and the privacy test are built from (`lib/requests.ts`).
 - **Finnish and English**, light and dark, phone and desktop, in the device's own typeface: no font is fetched.
-- **An iOS app** (`ios/`): SwiftUI and Apple's map on the same data, with the first window, the map, and a sheet with the nearest open pharmacy and the list. A pharmacy has a sheet of its own with the week's opening hours, the call and the route handed off to Apple Maps. Its time logic passes the same test cases as the web's (`tests/vectors/`). No walking times and no route line on its own map yet. Built and run in the Simulator; its tests run locally, not in CI. See [`ios/README.md`](ios/README.md).
+- **An iOS app**, in a repository of its own: **[Tilapit/auki-ios](https://github.com/Tilapit/auki-ios)**. SwiftUI and Apple's map on the same data, with the first window, the map, and a sheet with the nearest open pharmacy and the list; a pharmacy has a sheet of its own with the week's opening hours, the call and the route handed off to Apple Maps. Its time logic passes the same test cases as the web's (`tests/vectors/`, copied there by a script), and its tests run in that repository's CI. Its README says what it does and what it doesn't yet. It was built here under `ios/` until 28 Nov 2026 and moved there with its history; the folder stays here for now.
 
 Every view and state can be seen from fixtures, without a network, at `/dev/states` in a development build.
 
@@ -192,7 +192,7 @@ Then open `/fi` or `/en`, and `/dev/states` for every view and state in light an
 | `supabase/migrations/` | The reports table and its two functions |
 | `pipeline/` | The nightly data pipeline |
 | `tests/` | Unit and property tests, the Playwright tests with their visual baselines, and the shared cases for the iOS app |
-| `ios/` | The iOS app |
+| `ios/` | The iOS app as it was when it moved to [Tilapit/auki-ios](https://github.com/Tilapit/auki-ios) on 28 Nov 2026 |
 | `docs/` | The tile format, and the research behind the plan |
 | `design/` | The approved visual direction and the screenshots of each pull request |
 

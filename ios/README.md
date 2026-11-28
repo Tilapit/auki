@@ -1,5 +1,7 @@
 # The iOS app (I1, and its basics)
 
+> **The iOS app's home is now [Tilapit/auki-ios](https://github.com/Tilapit/auki-ios)**, a repository of its own with this folder's history, its own CI and the work since. This folder is the copy it moved from on 28 Nov 2026, and it stays here for now; what follows describes the app as it was then.
+
 A small native client of the same data as the web app: a SwiftUI list and an Apple map, on the tiles and `index.json` the nightly pipeline publishes, with open or closed worked out from the tiles' intervals. PLAN.md section 11 calls this I1. On top of it, since 25 Nov 2026: a sheet for each pharmacy, with the week's opening hours, the call and the route in Apple Maps.
 
 `docs/tiles.md` is the contract, and `tests/vectors/` holds the cases the web and this app must agree on. No third-party packages.
