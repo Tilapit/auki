@@ -14,6 +14,8 @@ interface Props {
   /** Named like the list row: "Töölön apteekki, sulkeutuu pian, klo 21, 3 minuuttia kävellen". */
   label: string;
   selected?: boolean;
+  /** The nearest open pharmacy, the answer: the one marker with a halo (DESIGN-LOG.md 28 Nov 2026, the glow). */
+  nearest?: boolean;
   onSelect?: (pharmacy: Pharmacy) => void;
 }
 
@@ -26,7 +28,7 @@ interface Props {
  * each other, by setting data-small on the element around it (lib/map/declutter.ts). The full
  * form keeps its box meanwhile (data-full), so that the map knows the room it would take.
  */
-export function MapMarker({ pharmacy, distance, label, selected, onSelect }: Props) {
+export function MapMarker({ pharmacy, distance, label, selected, nearest, onSelect }: Props) {
   const i18n = useI18n();
   const glyph = glyphFor(pharmacy.status);
   const lit = glyph === 'open' || glyph === 'soon';
@@ -35,7 +37,7 @@ export function MapMarker({ pharmacy, distance, label, selected, onSelect }: Pro
       type="button"
       aria-label={label}
       aria-pressed={selected}
-      className={cx(styles.marker, styles[glyph], selected && styles.selected)}
+      className={cx(styles.marker, styles[glyph], selected && styles.selected, nearest && lit && styles.nearest)}
       onClick={() => onSelect?.(pharmacy)}
     >
       {lit ? (

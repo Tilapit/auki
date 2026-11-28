@@ -38,11 +38,11 @@
   white-space: nowrap;
 }
 
-/* Open: the lit sign. In dark mode it is the only thing that glows. */
+/* Open: the lit sign. Only the nearest open one glows (.nearest below), in both themes. */
 .open .capsule {
   background: var(--marker-open);
   color: var(--marker-open-ink);
-  box-shadow: var(--marker-ground), var(--marker-shadow), var(--marker-open-glow);
+  box-shadow: var(--marker-ground), var(--marker-shadow);
 }
 
 .soon .capsule {
@@ -59,12 +59,40 @@
   font-size: 15px;
 }
 
-.selected.open .capsule {
-  box-shadow: var(--marker-selected-glow), var(--marker-selected-shadow);
-}
-
+.selected.open .capsule,
 .selected.soon .capsule {
   box-shadow: var(--marker-selected-shadow);
+}
+
+/*
+ * The answer glows (DESIGN-LOG.md 28 Nov 2026): a soft halo in the open green around the
+ * nearest open pharmacy, and nothing else on the map but the walking route. Behind the marker,
+ * not on it: a layer of its own under the capsule, so that it never tints the sign, never
+ * takes a press, and pulses by opacity and scale alone, which the compositor moves without
+ * painting the map again.
+ */
+.nearest {
+  position: relative;
+}
+
+.nearest::before {
+  position: absolute;
+  inset: var(--marker-halo-inset);
+  z-index: -1;
+  border-radius: 999px;
+  background: radial-gradient(closest-side, var(--marker-halo) 30%, var(--marker-halo-mid) 62%, transparent 100%);
+  content: '';
+  pointer-events: none;
+}
+
+/* Closing soon, the answer glows in its own amber: a green halo would say open where the sign says soon. */
+.soon.nearest::before {
+  background: radial-gradient(closest-side, var(--marker-halo-soon) 30%, var(--marker-halo-soon-mid) 62%, transparent 100%);
+}
+
+/* As a small sign among others it is one of them: no halo where there is no room for the marker. */
+:global([data-small]) .nearest::before {
+  display: none;
 }
 
 /* Closed, or hours unknown: unlit, and still plainly a pharmacy. The ring is the glyph's own colour. */
@@ -159,6 +187,31 @@
   from {
     opacity: 0.25;
     box-shadow: var(--marker-ground);
+  }
+}
+
+/*
+ * One gentle pulse of the halo when the results first appear, once its marker has lit: it
+ * swells a little past its size and settles. With reduced motion, the halo is there still.
+ */
+@media (prefers-reduced-motion: no-preference) {
+  :global([data-reveal]) .nearest::before {
+    animation: pulse 1400ms cubic-bezier(0.33, 0, 0.25, 1) 180ms both;
+  }
+}
+
+@keyframes pulse {
+  0% {
+    opacity: 0;
+    transform: scale(0.7);
+  }
+  40% {
+    opacity: 1;
+    transform: scale(1.18);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
   }
 }
 

@@ -67,11 +67,13 @@
   --marker-ground: 0 0 0 2px var(--marker-ring);
   --marker-shadow:
     0 1px 3px light-dark(rgb(11 27 49 / 0.32), transparent), 0 5px 12px light-dark(rgb(11 27 49 / 0.2), transparent);
-  --marker-open-glow: 0 0 16px 3px light-dark(transparent, rgb(61 219 160 / 0.45));
   --marker-selected-shadow: 0 0 0 3px var(--marker-ring), 0 6px 16px light-dark(rgb(11 27 49 / 0.3), transparent);
-  --marker-selected-glow:
-    0 0 0 1px light-dark(transparent, rgb(127 245 201 / 0.7)), 0 0 18px 4px light-dark(transparent, rgb(61 219 160 / 0.5)),
-    0 0 48px 14px light-dark(transparent, rgb(61 219 160 / 0.22));
+  /* The nearest open pharmacy's halo: the open green, strongest at the marker and gone at its edge. */
+  --marker-halo: light-dark(rgb(61 219 160 / 0.6), rgb(61 219 160 / 0.6));
+  --marker-halo-mid: light-dark(rgb(61 219 160 / 0.26), rgb(61 219 160 / 0.24));
+  --marker-halo-soon: light-dark(rgb(242 181 68 / 0.7), rgb(242 181 68 / 0.55));
+  --marker-halo-soon-mid: light-dark(rgb(242 181 68 / 0.3), rgb(242 181 68 / 0.22));
+  --marker-halo-inset: -22px -28px;
   --disc: light-dark(#ffffff, #132c52);
   --disc-ring: light-dark(#93a1b5, #5a7096);
   --you: light-dark(#2f5ca6, #5b8def);

@@ -2,7 +2,7 @@ import { validateStyleMin } from '@maplibre/maplibre-gl-style-spec';
 import { describe, expect, it } from 'vitest';
 import { MONDAY_EVENING, kamppi } from '@/lib/fixtures/tiles';
 import { areaLayer } from '@/lib/map/area';
-import { AREA_LAYER, AREA_SOURCE, buildStyle, DAY, DUSK, lightFor, NIGHT, NO_ROUTE, nightShare, paletteFor, RISE_FROM, RISE_UNTIL, ROUTE_LAYER, ROUTE_SOURCE, ROUTE_UNDER_LAYER, routeData, styleChanges, styleKey, type MapTheme } from '@/lib/map/style';
+import { AREA_LAYER, AREA_SOURCE, ROUTE_GLOW_LAYER, buildStyle, DAY, DUSK, lightFor, NIGHT, NO_ROUTE, nightShare, paletteFor, RISE_FROM, RISE_UNTIL, ROUTE_LAYER, ROUTE_SOURCE, ROUTE_UNDER_LAYER, routeData, styleChanges, styleKey, type MapTheme } from '@/lib/map/style';
 
 const themes: MapTheme[] = ['light', 'dark'];
 const suns = { noon: { altitude: 10.4, azimuth: 178.65 }, dusk: { altitude: -3.5, azimuth: 236 }, night: { altitude: -35, azimuth: 295 } };
@@ -163,10 +163,26 @@ describe('the walking route', () => {
     }
   });
 
+  it('glows in both themes: a wider, blurred line of its own colour under it, and nothing else in the style glows', () => {
+    const glow = (theme: MapTheme, sun = suns.noon) => paint(theme, ROUTE_GLOW_LAYER, sun);
+    expect(glow('light')).toMatchObject({ 'line-color': '#2f5ca6' });
+    for (const sun of [suns.dusk, suns.night]) expect(glow('dark', sun)).toMatchObject({ 'line-color': '#8bbaec' });
+    for (const [theme, sun] of [['light', suns.noon], ['dark', suns.dusk], ['dark', suns.night]] as const) {
+      const wide = glow(theme, sun);
+      expect(Number(wide['line-width'])).toBeGreaterThan(Number(paint(theme, ROUTE_UNDER_LAYER, sun)['line-width']));
+      expect(Number(wide['line-blur'])).toBeGreaterThan(Number(wide['line-width']) / 2);
+      expect(Number(wide['line-opacity'])).toBeLessThan(0.5);
+      // Blur on a line is the route's alone: no other line of the map is drawn soft.
+      const blurred = buildStyle({ theme, locale: 'fi', sun }).layers.filter((layer) => Number((layer.paint as Record<string, unknown> | undefined)?.['line-blur'] ?? 0) > 0).map((layer) => layer.id);
+      expect(blurred.every((id) => id === ROUTE_GLOW_LAYER || id === ROUTE_UNDER_LAYER)).toBe(true);
+    }
+  });
+
   it('lies over the streets and the buildings, under every name and every pharmacy', () => {
     const ids = buildStyle({ theme: 'light', locale: 'fi', sun: suns.noon }).layers.map((layer) => layer.id);
     const at = (id: string) => ids.indexOf(id);
     expect(at(ROUTE_UNDER_LAYER)).toBe(at(ROUTE_LAYER) - 1);
+    expect(at(ROUTE_GLOW_LAYER)).toBe(at(ROUTE_UNDER_LAYER) - 1);
     expect(at(ROUTE_UNDER_LAYER)).toBeGreaterThan(at('building-3d'));
     for (const above of ['water-name', 'street-name', 'place-name', 'city-name', AREA_LAYER]) expect(at(ROUTE_LAYER)).toBeLessThan(at(above));
   });
@@ -185,6 +201,6 @@ describe('the walking route', () => {
     const night = buildStyle({ theme: 'dark', locale: 'fi', sun: suns.night });
     const changes = styleChanges(dusk, night);
     expect(changes).toBeDefined();
-    expect(changes!.filter((change) => change.layer === ROUTE_LAYER || change.layer === ROUTE_UNDER_LAYER)).toEqual([]);
+    expect(changes!.filter((change) => change.layer === ROUTE_LAYER || change.layer === ROUTE_UNDER_LAYER || change.layer === ROUTE_GLOW_LAYER)).toEqual([]);
   });
 });

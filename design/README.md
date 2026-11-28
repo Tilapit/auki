@@ -134,3 +134,7 @@ For the pull request "The first view on a phone", from a production build's `/de
 ## The old-hours call only while open, 28 Nov 2026 (`call-while-open/`)
 
 For the pull request that keeps the old-hours line's call to open pharmacies, from `/dev/states` in Chromium on a Mac, on invented pharmacies on Mon 23 Nov 2026: the same pharmacy's details at 20.41, open until 21, with the call in the line, and at 22.00, closed for the night, without it; in light and in dark (`phone.jpg`).
+
+## The answer glows, 28 Nov 2026 (`glow/`)
+
+For the pull request that gives the nearest open pharmacy a halo and the walking route a glow, from `/dev/map` on production builds with and without the change, in Chromium on a Mac, on OpenFreeMap's tiles and the fixture pharmacies of 19 Nov 2026: Helsinki, where the nearest open one is closing soon, and Riga, where it is open, before and after, at noon in light (`light.jpg`) and at night in dark (`dark.jpg`).
