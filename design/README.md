@@ -130,3 +130,7 @@ For the pull request "Old hours, said plainly", from `/dev/states` in Chromium o
 ## The first view on a phone, 28 Nov 2026 (`first-view/`)
 
 For the pull request "The first view on a phone", from a production build's `/dev/states` in Chromium on a Mac: before and after at 390 × 844, the first view and one step on, in light (`light.jpg`) and in dark (`dark.jpg`); where the sheet rests at the card on a 390 × 664 screen, about Safari's visible area on an iPhone, in Helsinki, in Riga and where nothing is open, and the first view in English (`fold.jpg`); and the desktop panel with the card's chevron (`desktop.jpg`).
+
+## The answer glows, 28 Nov 2026 (`glow/`)
+
+For the pull request that gives the nearest open pharmacy a halo and the walking route a glow, from `/dev/map` on production builds with and without the change, in Chromium on a Mac, on OpenFreeMap's tiles and the fixture pharmacies of 19 Nov 2026: Helsinki, where the nearest open one is closing soon, and Riga, where it is open, before and after, at noon in light (`light.jpg`) and at night in dark (`dark.jpg`).
