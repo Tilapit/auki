@@ -54,7 +54,7 @@ Screenshots for the pull request "Medicine availability: a hand-off to each coun
 
 ## The iOS app, I1, 25 Nov 2026 (`ios-i1/`)
 
-Screenshots for the pull request "I1: the iOS app". From the iOS Simulator (iPhone 17, iOS 27.2), with a position set in Kamppi, Helsinki, and the real pharmacies of the data host as fetched from OpenStreetMap on 24 Nov. The app's clock was set with its debug launch argument: Wednesday 25 Nov at 20.41, and the night after at 2.30. The first window, the results, a pharmacy picked with the sheet at its lowest place, and the list (`light.jpg`); the same in the dark, with the night when nothing nearby is open (`dark.jpg`); that night by day, English, location denied, and the largest text size (`states.jpg`); and the system's location question with the app's sentence in it (`question.jpg`). The map under the markers is Apple's.
+Screenshots for the pull request "I1: the iOS app". From the iOS Simulator (iPhone 17, iOS 27.2), with a position set in Kamppi, Helsinki, and the real pharmacies of the data host as fetched from OpenStreetMap on 24 Nov. The app's clock was set with its debug launch argument: Wednesday 25 Nov at 20.41, and the night after at 2.30. The first window, the results, a pharmacy picked with the sheet at its lowest place, and the list (`light.jpg`); the same in the dark, with the night when nothing nearby is open (`dark.jpg`); that night by day, English, location denied, and the largest text size (`states.jpg`); and the system's location question with the app's sentence in it (`question.jpg`). The map under the markers is Apple's. The app has lived in its own repository, [Tilapit/auki-ios](https://github.com/Tilapit/auki-ios), since 28 Nov 2026, and its later figures are there.
 
 ## The iPhone findings, 25 Nov 2026 (`iphone/`)
 
@@ -62,7 +62,7 @@ Screenshots for the pull request "The iPhone findings of 25 Nov". The pharmacy's
 
 ## The iOS app's basics, 25 Nov 2026 (`ios-basics/`)
 
-Screenshots for the pull request "The iOS app's basics: a pharmacy's sheet with its hours, the call and the route". From the iOS Simulator (iPhone 17, iOS 27.2), with a position set in Kamppi, Helsinki, the real pharmacies of the data host as fetched from OpenStreetMap on 25 Nov, and the app's clock set to Wednesday 25 Nov at 20.41. The results with the card's new buttons, a pharmacy's sheet at half the screen with its marker above it, the same sheet fully up, and a pharmacy without a name, hours or a phone number (`light.jpg`); the same in the dark, with a closed pharmacy last (`dark.jpg`); English at half the screen and fully up, and the largest text size at both heights (`states.jpg`). What the sheets say of each pharmacy is OpenStreetMap's, as it is written there: the note on the ramp is a mapper's own words. The map under the markers is Apple's.
+Screenshots for the pull request "The iOS app's basics: a pharmacy's sheet with its hours, the call and the route". From the iOS Simulator (iPhone 17, iOS 27.2), with a position set in Kamppi, Helsinki, the real pharmacies of the data host as fetched from OpenStreetMap on 25 Nov, and the app's clock set to Wednesday 25 Nov at 20.41. The results with the card's new buttons, a pharmacy's sheet at half the screen with its marker above it, the same sheet fully up, and a pharmacy without a name, hours or a phone number (`light.jpg`); the same in the dark, with a closed pharmacy last (`dark.jpg`); English at half the screen and fully up, and the largest text size at both heights (`states.jpg`). What the sheets say of each pharmacy is OpenStreetMap's, as it is written there: the note on the ramp is a mapper's own words. The map under the markers is Apple's. These figures were made while the app was built here, before it moved to Tilapit/auki-ios.
 
 ## The pharmacy sheet's rows and figures, 26 Nov 2026 (`sheet-rows/`)
 
@@ -130,6 +130,10 @@ For the pull request "Old hours, said plainly", from `/dev/states` in Chromium o
 ## The first view on a phone, 28 Nov 2026 (`first-view/`)
 
 For the pull request "The first view on a phone", from a production build's `/dev/states` in Chromium on a Mac: before and after at 390 × 844, the first view and one step on, in light (`light.jpg`) and in dark (`dark.jpg`); where the sheet rests at the card on a 390 × 664 screen, about Safari's visible area on an iPhone, in Helsinki, in Riga and where nothing is open, and the first view in English (`fold.jpg`); and the desktop panel with the card's chevron (`desktop.jpg`).
+
+## The old-hours call only while open, 28 Nov 2026 (`call-while-open/`)
+
+For the pull request that keeps the old-hours line's call to open pharmacies, from `/dev/states` in Chromium on a Mac, on invented pharmacies on Mon 23 Nov 2026: the same pharmacy's details at 20.41, open until 21, with the call in the line, and at 22.00, closed for the night, without it; in light and in dark (`phone.jpg`).
 
 ## The answer glows, 28 Nov 2026 (`glow/`)
 
