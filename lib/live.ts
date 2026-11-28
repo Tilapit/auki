@@ -9,13 +9,13 @@ import { hoursStatus, isOpenStatus, isStale, localMoment, openFor } from './hour
 import type { HoursStatus } from './hoursStatus.ts';
 import type { Position } from './state';
 import { earliestToOpen } from './results';
-import { isOpenNow } from './status';
+import { checkedLongAgo, isOpenNow } from './status';
 import type { Found, TilePharmacy } from './tiles.ts';
 import type { Ehditko, OpenStatus, Pharmacy, Scene } from './types';
 import { walkMinutes } from './walking.ts';
 import { weekHours } from './week.ts';
 import type { Walk, Walks } from './walking.ts';
-import { clockAt, offsetAt } from './zone.ts';
+import { clockAt, dateAt, offsetAt } from './zone.ts';
 
 /** The list shows the nearest ten. */
 export const SHOWN = 10;
@@ -102,13 +102,14 @@ export function toPharmacy(found: Found, now: number, deviceZone: string, walk?:
   const open = isOpenStatus(hoursStatus(pharmacy, now));
   // The week's hours for the sheet. Out-of-date data says nothing about the coming days either.
   const week = isStale(pharmacy, now) ? [] : weekHours(pharmacy, now);
+  const status = toOpenStatus(pharmacy, now, deviceZone);
   return {
     id: pharmacy.id,
     name: pharmacy.name,
     lat: pharmacy.lat,
     lon: pharmacy.lon,
     country: pharmacy.country,
-    status: toOpenStatus(pharmacy, now, deviceZone),
+    status,
     straightMeters: Math.round(meters),
     ...(walk ? { walkMin: walkMinutes(walk.seconds), walkMeters: walk.meters } : {}),
     ...(walk && open && !worthTheWalk(pharmacy, walk, now) ? { tooLate: true } : {}),
@@ -122,6 +123,8 @@ export function toPharmacy(found: Found, now: number, deviceZone: string, walk?:
     ...(pharmacy.wheelchairNote ? { wheelchairNote: pharmacy.wheelchairNote } : {}),
     ...(pharmacy.dispensing === false ? { dispensing: false } : {}),
     ...(pharmacy.checkDate ? { checkDate: pharmacy.checkDate } : {}),
+    // Old hours, on the pharmacy's own calendar at the moment of the status.
+    ...(checkedLongAgo(pharmacy.checkDate, status, dateAt(now, pharmacy.zone)) ? { checkedLongAgo: true } : {}),
   };
 }
 

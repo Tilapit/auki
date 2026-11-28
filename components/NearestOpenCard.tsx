@@ -12,6 +12,7 @@ import { ActionBar, ActionButton, Row, RowGroup } from './Actions';
 import { Button } from './Button';
 import { CrossGlyph } from './CrossGlyph';
 import { cx } from './cx';
+import { HoursChecked } from './HoursChecked';
 import { Measure } from './Measure';
 import { OpenStatus } from './OpenStatus';
 import styles from './NearestOpenCard.module.css';
@@ -138,6 +139,9 @@ export function NearestOpenCard({
         </div>
       )}
 
+      {/* Hours checked over a year ago: under the status line, or under the timeline in its place. */}
+      {!tooLate && <HoursChecked pharmacy={pharmacy} place="card" />}
+
       {pharmacy.dispensing === false && <p className={styles.context}>{t.status.noPrescriptions}</p>}
 
       {/* With the first one to open named below, when the others open would only repeat it. */}
@@ -162,6 +166,7 @@ export function NearestOpenCard({
                 arrive: <time dateTime={ehditko.arrive}>{f.clock(ehditko.arrive)}</time>,
               })}
             </p>
+            <HoursChecked pharmacy={pharmacy} place="block" />
             {/* A call can ask them to wait. */}
             {pharmacy.phone && (
               <div className={styles.actions}>
@@ -510,6 +515,7 @@ export function NothingOpenCard({ pharmacy, distance, onSelect, onMedicine, medi
       <CardHead pharmacy={pharmacy} address={pharmacy.street} distance={distance} onSelect={onSelect}>
         <OpenStatus status={pharmacy.status} strong className={styles.status} />
       </CardHead>
+      <HoursChecked pharmacy={pharmacy} place="card" />
       {/* No main actions: there is no route to a closed door. What is worth opening is the hours. */}
       <RowGroup>
         <Row icon="clock" title={t.card.showDetails} aria-label={t.card.details(fullName(i18n, pharmacy, true))} onClick={() => onSelect?.(pharmacy)} />

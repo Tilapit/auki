@@ -165,6 +165,8 @@ const en: Dictionary = {
     stale: 'Hours may be out of date',
     localTime: (line) => `${line} local time`,
     noPrescriptions: 'No prescriptions',
+    checked: 'Hours last checked in {month}.',
+    checkedCall: 'Call to make sure.',
     legend: { open: 'Open', soon: 'Closes soon', closed: 'Closed', unknown: 'Hours unknown' },
   },
   card: {

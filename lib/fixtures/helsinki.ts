@@ -1,3 +1,4 @@
+import { checkedLongAgo } from '../status';
 import type { Pharmacy, Scene } from '../types';
 
 /**
@@ -106,6 +107,8 @@ const pharmacies: Pharmacy[] = [
 ];
 // Every example here is in Finland: the views offer that country's own services.
 for (const pharmacy of pharmacies) pharmacy.country = 'FI';
+// Hours checked more than a year before the fixture's own day say so, as the live app says it on the day of the status.
+for (const pharmacy of pharmacies) if (checkedLongAgo(pharmacy.checkDate, pharmacy.status, '2026-11-19')) pharmacy.checkedLongAgo = true;
 
 export const helsinki: Scene = {
   id: 'helsinki',

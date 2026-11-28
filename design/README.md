@@ -121,3 +121,8 @@ For the pull request "The hand-off link", from `/dev/states` in Chromium on a Ma
 For the pull request that gives Lääkehaku's steps in the medicine dialog, from `/dev/states` (`medicine-fi`) in Chromium on a Mac: on a phone, main's dialog, then the new one in Finnish, in English in the dark and in Finnish in the dark (`phone.jpg`); on a desktop, main's and the new one in English (`desktop.jpg`).
 
 The steps' wording from apteekki.fi as it shows on a phone, 28 Nov 2026 (`wording.jpg`): `medicine-fi` on a phone in Finnish, in English, and in Finnish in the dark.
+
+
+## Old hours, said plainly, 28 Nov 2026 (`old-hours/`)
+
+For the pull request "Old hours, said plainly", from `/dev/states` in Chromium on a Mac, on invented pharmacies on Mon 23 Nov 2026: on a phone, the card in light and dark with the line under the timeline, the card in English, a pharmacy's details in the dark with the line under the status, the too-late card with the line under the warning, and a pharmacy without a number, whose line has no call (`phone.jpg`); and the same at desktop size (`desktop.jpg`).

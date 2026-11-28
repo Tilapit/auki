@@ -69,6 +69,19 @@ export const kamppi: TilePharmacy[] = [
 ];
 
 /**
+ * Old hours (DESIGN-LOG.md 28 Nov 2026), invented pharmacies with check dates around Kamppi.
+ * On Monday 23 November 2026: the nearest was checked in June 2024 and closes at 21; the next
+ * was checked this March; one closed for the night has no number; and one without hours has an
+ * old date, which says nothing about hours that aren't there.
+ */
+export const checkedHours: TilePharmacy[] = [
+  pharmacy('n501', 'Kuusikujan apteekki', 150, 40, daily('08:00', '21:00'), { street: 'Kuusikuja 3', phone: '+358 9 1234 511', checkDate: '2024-06-04' }),
+  pharmacy('n502', 'Sammalkadun apteekki', -300, 200, daily('07:00', '24:00'), { street: 'Sammalkatu 8', phone: '+358 9 1234 512', checkDate: '2026-03-12' }),
+  pharmacy('n503', 'Lepokujan apteekki', 450, -350, daily('09:00', '18:00'), { street: 'Lepokuja 1', checkDate: '2023-05-20' }),
+  pharmacy('n504', 'Pajupuiston apteekki', 700, 300, { kind: 'missing' }, { street: 'Pajupuisto 2', phone: '+358 9 1234 514', checkDate: '2022-01-10' }),
+];
+
+/**
  * Farther out around Kamppi. With these there are more pharmacies than the list's ten: the
  * first four are near enough to be listed, the last four are on the map only.
  */
