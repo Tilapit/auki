@@ -167,6 +167,15 @@ export const groups: ViewGroup[] = [
     ],
   },
   {
+    id: 'doctor-email',
+    title: 'A doctor can email the prescription here (provisional): one line in a pharmacy\'s details',
+    note: 'Leipzig on Mon 23 Nov 2026 at 22.40, from tile data, with invented pharmacies and an invented address, for a visitor whose prescription is from Finland. Where the trip saw a doctor\'s email accepted in the pharmacy\'s country and OpenStreetMap has the pharmacy\'s email, the email row says so, with the trip\'s line under the banner\'s label and a button that copies the address. Nowhere else: not in the card, the list or the banner. Helsinki\'s "sheet" has an email and no line: Finland is not such a country.',
+    views: [
+      { id: 'doctor-email', title: 'Germany, the pharmacy has an email: the address with "Kopioi", the sentence, the trip\'s line', ready: 'dialog[open]' },
+      { id: 'doctor-email-none', title: 'The same country, a pharmacy with a phone and no email: no line', ready: 'dialog[open]', sizes: PHONE },
+    ],
+  },
+  {
     id: 'medicine',
     title: 'Medicine availability (provisional): where to check, never whether',
     note: 'The app hands the question to the country\'s own stock search. The line that opens the dialog is in the card and in every pharmacy sheet of a country that has such a service (see "Proposals" and the sheet views below); Riga has none, so its views are as they were. The dialogs of the other countries are shown over the Helsinki results: only the dialog differs. The last view is the seam for live stock, on invented figures: nothing of it is in the live app.',

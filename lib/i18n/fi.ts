@@ -267,6 +267,18 @@ const fi = {
     backToList: 'Takaisin listaan',
   },
   /**
+   * In a pharmacy's details, under its email address, where the research trip saw a doctor's
+   * email accepted in that country (lib/doctorEmail.ts). The trip's line follows under the
+   * banner's label, `banner.field`. The sentence promises no more than that line shows.
+   */
+  doctorEmail: {
+    sends: 'Lääkäri voi lähettää reseptin tähän apteekkiin sähköpostilla, jos apteekki hyväksyy sen.',
+    copy: 'Kopioi',
+    /** The button's name: its word first (WCAG 2.5.3). */
+    copyLabel: 'Kopioi sähköpostiosoite',
+    copied: 'Kopioitu',
+  },
+  /**
    * The prescription banner (PLAN.md section 8). What it says of a pair of countries is in
    * data/countries/: here only its own words. It never names a medicine.
    */
