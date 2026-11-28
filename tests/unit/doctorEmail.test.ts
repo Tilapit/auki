@@ -3,6 +3,7 @@ import { doctorEmailField } from '@/components/DoctorEmailParts';
 import { HERE } from '@/data/countries/here';
 import { DOCTOR_SENDS, doctorEmailOf } from '@/lib/doctorEmail';
 import { leipzigEmail } from '@/lib/fixtures/leipzig';
+import { DOCTOR_EMAIL } from '@/lib/i18n/doctorEmail';
 import en from '@/lib/i18n/en';
 import fi from '@/lib/i18n/fi';
 
@@ -66,15 +67,19 @@ describe('the line in a pharmacy\'s details', () => {
 
 describe('its words', () => {
   it('promise no more than that a doctor can send it, and name no one', () => {
-    for (const text of [fi.doctorEmail.sends, en.doctorEmail.sends]) {
+    for (const text of [DOCTOR_EMAIL.fi.sends, DOCTOR_EMAIL.en.sends]) {
       expect(text).not.toMatch(/!|—|Treat|aina|always|varmasti|surely/i);
     }
-    expect(fi.doctorEmail.sends).toMatch(/jos apteekki hyväksyy/);
-    expect(en.doctorEmail.sends).toMatch(/if the pharmacy accepts/);
+    expect(DOCTOR_EMAIL.fi.sends).toMatch(/jos apteekki hyväksyy/);
+    expect(DOCTOR_EMAIL.en.sends).toMatch(/if the pharmacy accepts/);
   });
 
   it('give the button a name that starts with its word (WCAG 2.5.3)', () => {
-    expect(fi.doctorEmail.copyLabel.startsWith(fi.doctorEmail.copy)).toBe(true);
-    expect(en.doctorEmail.copyLabel.startsWith(en.doctorEmail.copy)).toBe(true);
+    for (const words of [DOCTOR_EMAIL.fi, DOCTOR_EMAIL.en]) expect(words.copyLabel.startsWith(words.copy)).toBe(true);
+  });
+
+  it('are not part of the first window\'s strings', () => {
+    expect(JSON.stringify(fi)).not.toContain(DOCTOR_EMAIL.fi.sends);
+    expect(JSON.stringify(en)).not.toContain(DOCTOR_EMAIL.en.sends);
   });
 });

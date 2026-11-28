@@ -217,12 +217,6 @@ const en: Dictionary = {
     fixLabel: (name) => `Fix on OpenStreetMap: ${name}`,
     backToList: 'Back to the list',
   },
-  doctorEmail: {
-    sends: 'A doctor can email the prescription to this pharmacy, if the pharmacy accepts it.',
-    copy: 'Copy',
-    copyLabel: 'Copy email address',
-    copied: 'Copied',
-  },
   banner: {
     title: 'Prescription from home?',
     home: 'Country of the prescription',

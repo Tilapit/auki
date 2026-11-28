@@ -15,6 +15,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { HERE } from '@/data/countries/here';
 import type { Locale } from '@/lib/i18n';
 import { useI18n } from '@/lib/i18n/context';
+import { DOCTOR_EMAIL } from '@/lib/i18n/doctorEmail';
 import styles from './DoctorEmailParts.module.css';
 
 type Text = Record<Locale, string>;
@@ -34,7 +35,7 @@ export function doctorEmailField(code: string | undefined): Text | undefined {
  * says it too: a name that changes is not read out where the focus stays.
  */
 export function CopyAddress({ address, children }: { address: string; children: ReactNode }) {
-  const { t } = useI18n();
+  const words = DOCTOR_EMAIL[useI18n().locale];
   const shown = useRef<HTMLSpanElement>(null);
   const [copied, setCopied] = useState(false);
   useEffect(() => {
@@ -60,12 +61,12 @@ export function CopyAddress({ address, children }: { address: string; children: 
         {children}
       </span>
       {/* Both words take the same place, so the address does not move when one gives way to the other. */}
-      <button type="button" className={styles.copy} data-copied={copied || undefined} aria-label={copied ? t.doctorEmail.copied : t.doctorEmail.copyLabel} onClick={copy}>
-        <span className={styles.word}>{t.doctorEmail.copy}</span>
-        <span className={styles.word}>{t.doctorEmail.copied}</span>
+      <button type="button" className={styles.copy} data-copied={copied || undefined} aria-label={copied ? words.copied : words.copyLabel} onClick={copy}>
+        <span className={styles.word}>{words.copy}</span>
+        <span className={styles.word}>{words.copied}</span>
       </button>
       <span role="status" className="visually-hidden">
-        {copied ? t.doctorEmail.copied : ''}
+        {copied ? words.copied : ''}
       </span>
     </span>
   );
@@ -74,9 +75,10 @@ export function CopyAddress({ address, children }: { address: string; children: 
 /** The sentence and the trip's line, under the banner's label for every such line. */
 export function DoctorEmailNote({ field }: { field: Text }) {
   const { t, locale } = useI18n();
+  const words = DOCTOR_EMAIL[locale];
   return (
     <span className={styles.note} data-doctor-email>
-      <span className={styles.sends}>{t.doctorEmail.sends}</span>
+      <span className={styles.sends}>{words.sends}</span>
       <span className={styles.field}>
         <span className={styles.fieldLabel}>{t.banner.field}</span> {field[locale]}
       </span>

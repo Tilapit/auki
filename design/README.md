@@ -130,3 +130,7 @@ For the pull request "Old hours, said plainly", from `/dev/states` in Chromium o
 ## The first view on a phone, 28 Nov 2026 (`first-view/`)
 
 For the pull request "The first view on a phone", from a production build's `/dev/states` in Chromium on a Mac: before and after at 390 × 844, the first view and one step on, in light (`light.jpg`) and in dark (`dark.jpg`); where the sheet rests at the card on a 390 × 664 screen, about Safari's visible area on an iPhone, in Helsinki, in Riga and where nothing is open, and the first view in English (`fold.jpg`); and the desktop panel with the card's chevron (`desktop.jpg`).
+
+## A doctor can email the prescription here, 28 Nov 2026 (`doctor-email/`)
+
+For the pull request "A doctor can email the prescription here", from the dev server's `/dev/states` in Chromium on a Mac, on invented pharmacies in Leipzig on Mon 23 Nov 2026: a German pharmacy's details on a phone, with the address and "Kopioi", the sentence and the trip's line, in Finnish light and dark and in English; and its neighbour without an email, which has no line (`phone.jpg`).
