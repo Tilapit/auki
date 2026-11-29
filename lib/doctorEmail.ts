@@ -2,12 +2,14 @@
 
 /**
  * "A doctor can email the prescription to this pharmacy": one line in a pharmacy's details,
- * and nowhere else (PLAN.md section 5). It is shown where two things meet:
+ * and nowhere else (PLAN.md section 5). It is shown where three things meet:
  *
- * - the pharmacy's own country is one where, on the research trip, a prescription sent straight
- *   to the pharmacy by email or fax was accepted at least once (`doctorSends` in
- *   data/countries/here.ts), and the trip has a line for that country (`field`): the line is
- *   the caveat, and a country without one shows nothing;
+ * - the pharmacy's own country is one where the research trip has a result for a prescription
+ *   emailed to the pharmacy (`doctorEmail` in data/countries/here.ts): that result, with its
+ *   city and count, is the caveat. Not Denmark or Norway, where email was mostly refused, and
+ *   never Sweden, where it is not allowed (Janne, 29 Nov 2026);
+ * - the prescription is from another country than the pharmacy (the home country, lib/home.ts),
+ *   and that country is known: at home the line has nothing to say;
  * - OpenStreetMap has the pharmacy's email, as an address a mailto link can carry (lib/maps.ts).
  *
  * The line's data and what draws it arrive in a file of their own when such a pharmacy's
@@ -25,12 +27,16 @@ import type { Pharmacy } from './types';
 
 export type DoctorEmailParts = typeof import('@/components/DoctorEmailParts');
 
-/** The countries with `doctorSends` and a `field` line in data/countries/here.ts. A unit test holds the two equal. */
-export const DOCTOR_SENDS: readonly string[] = ['HR', 'DE', 'AT', 'CH', 'DK', 'NO', 'IT', 'SI', 'SK'];
+/** The countries with a `doctorEmail` result in data/countries/here.ts. A unit test holds the two equal. */
+export const DOCTOR_EMAIL_COUNTRIES: readonly string[] = ['HR', 'PT', 'DE', 'AT', 'CH', 'IT', 'SI', 'SK'];
 
-/** The address the line offers to copy, or undefined where the line is not shown: the rule, in one place. */
-export function doctorEmailOf(pharmacy: Pick<Pharmacy, 'country' | 'email'>): string | undefined {
-  if (!pharmacy.country || !DOCTOR_SENDS.includes(pharmacy.country) || !pharmacy.email) return undefined;
+/**
+ * The address the line offers to copy, or undefined where the line is not shown: the rule, in
+ * one place. `home` is the prescription's country; undefined where it is not known.
+ */
+export function doctorEmailOf(pharmacy: Pick<Pharmacy, 'country' | 'email'>, home: string | undefined): string | undefined {
+  if (!pharmacy.country || !DOCTOR_EMAIL_COUNTRIES.includes(pharmacy.country) || !pharmacy.email) return undefined;
+  if (!home || home === pharmacy.country) return undefined;
   return emailAddress(pharmacy.email);
 }
 

@@ -1387,3 +1387,24 @@ Entry format:
 - Not changed: the card, the list, the counter card and its "Lääkäri lähettää" variant, the banner, what any request sends, the iOS app.
 - Why: Where the trip saw a doctor's email accepted, the pharmacy's own address is what the doctor needs, and the details are where it already stands.
 - Status: the rule by Janne's request; the wording, the place and the rest above provisional.
+
+## 2026-11-29: The doctor's email line: for a prescription from another country, with the trip's email result as its caveat
+- Where: `lib/doctorEmail.ts` (the rule), `data/countries/here.ts` (`doctorEmail`, a new field), `components/DoctorEmailParts.tsx`, `PharmacySheet` (takes `home`), `ResultsView` (passes it).
+- Change: Janne's brief of 29 Nov 2026, replacing three points of the entry of 28 Nov:
+  - **Only when the prescription's country differs from the pharmacy's.** The prescription's country is the home country (`lib/home.ts`). Where it is not known yet (the banner would ask), the line is not shown either: the rule needs the two to differ, and an unknown country can't be said to. A country outside the list ("Muu maa") is another country, so the line shows.
+  - **The countries**: CH, DE, SI, SK, PT, IT, HR and AT. Not DK or NO, where email was mostly refused (in Denmark fax is the legal remote route), and never SE, where it isn't allowed. Portugal is new: a PDF emailed to the pharmacy was accepted in Lisbon.
+  - **The caveat is the trip's email result**, naming the city and the count, in the user's language, and not the country's general trip line (which in Austria, Italy and Croatia said nothing of email). The texts, under the banner's label "Suomalaisella reseptillä.":
+    - CH: "Kokeiltu Zürichissä 11/2026: sähköpostilla lähetetty resepti kävi 3/3 apteekissa."
+    - DE: "Kokeiltu Münchenissä 11/2026: lääkärin sähköposti tai faksi kävi 5/5 apteekissa. Berliinissä sähköposti kävi 1/3 apteekissa."
+    - SI: "Kokeiltu Ljubljanassa 11/2026: sähköpostilla lähetetty resepti kävi 2/3 apteekissa."
+    - SK: "Kokeiltu Bratislavassa 11/2026, 6 apteekkia: useampi hyväksyi lääkärin sähköpostilla lähettämän reseptin."
+    - PT: "Kokeiltu Lissabonissa 11/2026, 6 apteekkia: apteekkiin sähköpostilla lähetetty PDF-resepti kävi."
+    - IT: "Kokeiltu Milanossa 11/2026, 4 apteekkia: sähköpostilla lähetetty resepti kävi."
+    - HR: "Kokeiltu Zagrebissa 11/2026, 5 apteekkia: varmin tapa oli, että lääkäri lähettää reseptin sähköpostilla ja apteekki tulostaa ja leimaa sen."
+    - AT: "Kokeiltu Wienissä 11/2026: 1/4 apteekista sanoi, että lääkärin sähköposti käy."
+- Decided on the way, provisional:
+  - **Where the trip gave no count of yeses** (SK "several", PT, IT, HR), the line gives the city's sample instead ("6 apteekkia"), as the general Bratislava line already did, so every caveat has a number.
+  - **The counter card is untouched.** Its "Lääkäri lähettää" variant still follows `doctorSends` (DK and NO keep it: there the question at the counter is still worth asking, and fax is part of it). The line and the card now read different fields.
+- Kept: "…jos apteekki hyväksyy sen.", the place in the email row, the copy button, the file of its own.
+- Why: Janne's brief. The line now promises only what the trip saw of email, where it saw it.
+- Status: the rule and the countries by Janne's brief; the wording of the eight caveats provisional.

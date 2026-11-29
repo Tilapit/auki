@@ -5,9 +5,10 @@
  * file that arrives when a pharmacy's details need it (lib/doctorEmail.ts). Nothing else
  * imports this file.
  *
- * The caveat is the research trip's line for the pharmacy's country, under the label the
- * prescription banner gives every such line: it was made with prescriptions from Finland, and
- * it says how many pharmacies, where and when. The copy button writes the address to the
+ * The caveat is the research trip's result for a prescription emailed to a pharmacy in that
+ * country (`doctorEmail` in data/countries/here.ts), under the label the prescription banner
+ * gives every trip line: it was made with prescriptions from Finland, and it says where, when
+ * and how many pharmacies. The copy button writes the address to the
  * clipboard and nothing else: no request, nothing kept.
  */
 
@@ -23,10 +24,9 @@ type Text = Record<Locale, string>;
 /** How long "Kopioitu" stays after a copy. */
 const COPIED_FOR = 2000;
 
-/** The trip's line for a country where a doctor's email was accepted, or undefined where there is none to show. */
+/** The trip's result for a prescription emailed to a pharmacy in this country, or undefined where there is none to show. */
 export function doctorEmailField(code: string | undefined): Text | undefined {
-  const here = HERE.find((entry) => entry.code === code);
-  return here?.doctorSends ? here.field : undefined;
+  return HERE.find((entry) => entry.code === code)?.doctorEmail;
 }
 
 /**
