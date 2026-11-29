@@ -23,6 +23,7 @@
     "db:push": "node --env-file-if-exists=.env.local scripts/db-push.mjs",
     "data:corpus": "TZ=UTC node pipeline/corpus.ts",
     "vectors": "TZ=UTC node tests/vectors/make.ts",
+    "guidance": "TZ=UTC node scripts/guidance.ts",
     "walking:check": "node --env-file-if-exists=.env.local scripts/walking-check.ts"
   },
   "dependencies": {

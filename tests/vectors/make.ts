@@ -8,6 +8,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { HERE, guideFor } from '../../data/countries/index.ts';
 import { arrivesInTime, ehditko, isTightSlack } from '../../lib/ehditko.ts';
 import { distanceMeters } from '../../lib/geo.ts';
 import { hoursStatus, localMoment } from '../../lib/hoursStatus.ts';
@@ -514,6 +515,34 @@ function weekVectors() {
 
 // ---------------------------------------------------------------------------
 
+/**
+ * The prescription guidance for a pair of countries, as the web answers it (guideFor). The iOS
+ * app reads the same answers from data/countries/guidance.json (scripts/guidance.ts) and must
+ * give exactly these. Every country one can be in, with prescriptions from Finland, Germany,
+ * Switzerland, the United Kingdom and the United States (a country the list does not have), and
+ * the pairs with nothing to say.
+ */
+function guidanceVectors() {
+  const homes = ['FI', 'DE', 'CH', 'GB', 'US'];
+  const cases: { home: string | null; here: string | null }[] = [
+    ...homes.flatMap((home) => HERE.map((place) => ({ home, here: place.code }))),
+    { home: 'XX', here: 'SE' },
+    { home: 'EE', here: 'EE' },
+    { home: 'FI', here: 'US' },
+    { home: null, here: 'EE' },
+    { home: 'FI', here: null },
+  ];
+  return {
+    about:
+      'guideFor(home, here): what the "Resepti kotimaasta?" banner and the counter card show for a prescription from home at a pharmacy in here. ' +
+      'guide is null where there is nothing to say: at home, in a country the app does not cover, or with no home country. ' +
+      'A home the list does not have is answered as "XX". Texts are {fi, en}. card.variants holds only the formats the card offers, in the order ePrescription, paper, doctorSends.',
+    cases: cases.map((entry) => ({ ...entry, guide: guideFor(entry.home ?? undefined, entry.here ?? undefined) ?? null })),
+  };
+}
+
+// ---------------------------------------------------------------------------
+
 export function buildVectors(): Record<string, unknown> {
   return {
     'zone.json': zoneVectors(),
@@ -523,6 +552,7 @@ export function buildVectors(): Record<string, unknown> {
     'tile-file.json': tileFileVectors(),
     'ehditko.json': ehditkoVectors(),
     'week.json': weekVectors(),
+    'guidance.json': guidanceVectors(),
   };
 }
 
