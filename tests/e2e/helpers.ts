@@ -262,6 +262,47 @@ export interface Finger {
 }
 
 /**
+ * Touches made in the page itself, for WebKit, where Playwright can tap and nothing more. Each
+ * finger follows its path, and its events go to the element it came down on until it lifts, as
+ * a browser's own do: an element that is no longer in the page takes its finger's events with
+ * it. So this checks where a touch goes and what the app makes of it. What the browser itself
+ * would have made of the gesture (a scroll, a zoom of the page, a click) it can't check.
+ */
+export async function dispatchTouches(page: Page, paths: { from: Finger; to: Finger }[], steps = 24) {
+  await page.evaluate(
+    async ({ paths, steps }) => {
+      const fingers = paths.map(({ from, to }, identifier) => ({ identifier, from, to, x: from.x, y: from.y, target: document.elementFromPoint(from.x, from.y)! }));
+      const send = (type: 'touchstart' | 'touchmove' | 'touchend', down: typeof fingers) => {
+        const touches = (of: typeof fingers) => of.map(({ identifier, target, x, y }) => ({ identifier, target, clientX: x, clientY: y, pageX: x, pageY: y, screenX: x, screenY: y }));
+        for (const target of new Set(fingers.map((finger) => finger.target))) {
+          // WebKit on a Mac has the event and no way to make the touches in it.
+          const event = new TouchEvent(type, { bubbles: true, cancelable: true, composed: true });
+          Object.defineProperty(event, 'touches', { value: touches(down) });
+          Object.defineProperty(event, 'targetTouches', { value: touches(down.filter((finger) => finger.target === target)) });
+          Object.defineProperty(event, 'changedTouches', { value: touches(fingers.filter((finger) => finger.target === target)) });
+          target.dispatchEvent(event);
+        }
+      };
+      const frame = () => new Promise((done) => requestAnimationFrame(done));
+      send('touchstart', fingers);
+      for (let step = 1; step <= steps; step++) {
+        for (const finger of fingers) {
+          finger.x = finger.from.x + ((finger.to.x - finger.from.x) * step) / steps;
+          finger.y = finger.from.y + ((finger.to.y - finger.from.y) * step) / steps;
+        }
+        send('touchmove', fingers);
+        await frame();
+      }
+      // Held still for a moment: let go without speed, the map stays where it was put.
+      await new Promise((done) => setTimeout(done, 150));
+      send('touchmove', fingers);
+      send('touchend', []);
+    },
+    { paths, steps },
+  );
+}
+
+/**
  * Real touch input, as a phone's screen gives it: Chromium only, through DevTools. Playwright's
  * own touchscreen can tap, and nothing more. Every step waits a frame, as a finger would take.
  */
@@ -285,6 +326,12 @@ export async function touchscreen(page: Page) {
     devtools,
     drag: (from: Finger, to: Finger, steps = 24) => move([from], [to], steps),
     pinch: (from: [Finger, Finger], to: [Finger, Finger], steps = 24) => move(from, to, steps),
+    /** A pinch whose fingers come down one after the other: the first lies still for a moment before the second lands. */
+    async pinchOneByOne(from: [Finger, Finger], to: [Finger, Finger], steps = 24) {
+      await send('touchStart', [from[0]]);
+      await page.waitForTimeout(200);
+      await move(from, to, steps);
+    },
     async tap(...fingers: Finger[]) {
       await send('touchStart', fingers);
       await page.waitForTimeout(30);

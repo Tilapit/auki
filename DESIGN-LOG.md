@@ -1426,6 +1426,13 @@ Entry format:
 - Not changed: anything the web app shows or sends. The file is 944 KB (925 before).
 - Status: done
 
+## 2026-11-30: A chip on the map's edge keeps the touch that began on it
+- Where: `components/MapView.tsx` (`held`), `tests/e2e/touch.spec.ts`
+- Change: Janne's brief of 30 Nov 2026, after the same was fixed on iOS: check that a pinch or a pan that begins on a marker moves the map. On a marker it did, in every way tried, in Chromium, WebKit and Mobile Safari in the Simulator, and nothing about the markers has changed. On a chip it did not always. A chip leaves the map when its pharmacy comes onto it, and a touch whose element is taken out of the page reaches nobody: the map stopped under the finger (in Mobile Safari after 83 of a drag's 150 px), and in Chromium the next drag jumped by what was left of this one. A chip that a finger began on now goes out of sight instead, and leaves when the finger lifts.
+- Why: pulling a chip towards the middle is the natural way to see what it points at, and that is exactly the drag that broke.
+- Not handled: a marker whose pharmacy drops out of the list while a finger that began on it is down (walking times that arrive in that second, or the list ranked again on a walk). It is taken out of the page the same way. Not seen happening.
+- Status: done
+
 ## 2026-11-30: The map's colours: closer to Apple's map, in the dark above all
 - Where: `lib/map/style.ts`, `--map-land` in `app/globals.css`, `tests/unit/mapStyle.test.ts`, PLAN.md section 6 ("Map style")
 - Change: Janne's brief of 30 Nov 2026, from his phone: the web's dark map is much darker than Apple's in the iOS app, and Apple's looks better. The approved canvas values are replaced by it, so it was not proposed first.
