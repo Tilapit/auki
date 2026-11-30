@@ -23,6 +23,8 @@ export type MapTheme = 'light' | 'dark';
 export interface MapPalette {
   land: string;
   water: string;
+  /** The water's own edge: a thin line around it. */
+  shore: string;
   park: string;
   building: string;
   buildingEdge: string;
@@ -37,6 +39,8 @@ export interface MapPalette {
   rail: string;
   label: string;
   placeLabel: string;
+  /** What a name on land stands on, over whatever runs under it. */
+  labelHalo: string;
   waterLabel: string;
   /** The walking route, and what lies under it: a white casing by day, the line's own glow in the dark. */
   route: string;
@@ -47,64 +51,70 @@ export interface MapPalette {
 
 /** PLAN.md section 6, "Map style": the light column. */
 export const DAY: MapPalette = {
-  land: '#ebf0f5',
-  water: '#b9d2ea',
-  park: '#dce7e0',
-  building: '#dee5ed',
-  buildingEdge: '#d2dbe5',
-  building3d: '#eef2f7',
-  major: '#ffffff',
-  majorCasing: '#c2cedc',
+  land: '#eef2f6',
+  water: '#aed2f2',
+  shore: '#40669a',
+  park: '#cfe3d6',
+  building: '#dfe6ee',
+  buildingEdge: '#6b7d98',
+  building3d: '#d9e1eb',
+  major: '#c6d0dd',
+  majorCasing: '#5d6f8a',
   minor: '#ffffff',
-  minorCasing: '#d3dce7',
-  path: '#ffffff',
-  rail: '#c5d0de',
-  label: '#55657d',
-  placeLabel: '#45556e',
-  waterLabel: '#6c8db5',
+  minorCasing: '#62748f',
+  path: '#62748f',
+  rail: '#9fafc3',
+  label: '#3d4c63',
+  placeLabel: '#2c3a50',
+  labelHalo: '#ffffff',
+  waterLabel: '#244c80',
   route: '#2f5ca6',
   routeUnder: '#ffffff',
   routeGlow: '#2f5ca6',
 };
 
-/** PLAN.md section 6, "Map style": the dark column. */
+/** PLAN.md section 6, "Map style": the dark column, by night. */
 export const NIGHT: MapPalette = {
-  land: '#0a192e',
-  water: '#030c1a',
-  park: '#0b1f31',
-  building: '#0f2240',
-  buildingEdge: '#132948',
-  building3d: '#132a4d',
-  major: '#28456e',
-  minor: '#1a3254',
-  path: '#18304f',
-  rail: '#1d3558',
-  label: '#7b8fac',
-  placeLabel: '#a9b8cc',
-  waterLabel: '#3f5f8f',
+  land: '#283a56',
+  water: '#0a1838',
+  shore: '#7690b8',
+  park: '#1f4d50',
+  building: '#31456a',
+  buildingEdge: '#8193b1',
+  building3d: '#3a4e72',
+  major: '#8fa0be',
+  minor: '#8193b1',
+  path: '#8193b1',
+  rail: '#5a6c8c',
+  label: '#eaf0f8',
+  placeLabel: '#f4f7fb',
+  labelHalo: '#1a2840',
+  waterLabel: '#9db8e0',
   route: '#8bbaec',
   routeUnder: '#8bbaec',
   routeGlow: '#8bbaec',
 };
 
 /**
- * The dark theme while there is light in the sky: the blue of the first-visit twilight, a
- * clear step lighter than night. Water is the darkest thing on it, as it is at that hour.
+ * The dark theme while there is light in the sky: a clear step lighter than night, and bluer.
+ * Water is the darkest thing on both.
  */
 export const DUSK: MapPalette = {
-  land: '#1b3763',
-  water: '#0d2450',
-  park: '#1a3d62',
-  building: '#234273',
-  buildingEdge: '#2b4b7f',
-  building3d: '#2a4a7e',
-  major: '#4668a2',
-  minor: '#31528a',
-  path: '#2c4b80',
-  rail: '#2f4d80',
-  label: '#a9bad3',
-  placeLabel: '#d3ddeb',
-  waterLabel: '#6c8ec2',
+  land: '#3c557c',
+  water: '#182f5c',
+  shore: '#93aad0',
+  park: '#27565c',
+  building: '#466089',
+  buildingEdge: '#9aaac5',
+  building3d: '#506a94',
+  major: '#9eaec7',
+  minor: '#97a7c2',
+  path: '#97a7c2',
+  rail: '#7287a9',
+  label: '#f4f7fb',
+  placeLabel: '#ffffff',
+  labelHalo: '#263b5c',
+  waterLabel: '#b4cbec',
   route: '#8bbaec',
   routeUnder: '#8bbaec',
   routeGlow: '#8bbaec',
@@ -218,10 +228,10 @@ export function buildStyle(options: StyleOptions): StyleSpecification {
   const light = theme === 'light';
   const fonts = options.fonts ?? OWN_FONTS;
   const name = ['coalesce', ['get', `name:${locale}`], ['get', 'name:latin'], ['get', 'name']] as unknown as string;
-  const halo = { 'text-halo-color': c.land, 'text-halo-width': 1.4 };
+  const halo = { 'text-halo-color': c.labelHalo, 'text-halo-width': 1.5 };
 
   // Tunnels are left out: underground corridors and metro passages draw a mesh over a city centre.
-  const road = (id: string, classes: string[], color: string, stops: [number, number][], minzoom: number): LayerSpecification => ({
+  const road = (id: string, classes: string[], color: string, stops: [number, number][], minzoom: number, opacity?: [number, number][]): LayerSpecification => ({
     id,
     type: 'line',
     source: 'tiles',
@@ -230,19 +240,23 @@ export function buildStyle(options: StyleOptions): StyleSpecification {
     filter: [
       'all',
       ['in', ['get', 'class'], ['literal', classes]],
+      // Driveways and yards only close up: from afar they are noise between the streets.
+      ...(classes === MINOR ? [['any', ['!=', ['get', 'class'], 'service'], ['>=', ['zoom'], 15]] as never] : []),
       ['!=', ['get', 'brunnel'], 'tunnel'],
       ['!', ['in', ['get', 'subclass'], ['literal', ['platform', 'steps', 'corridor']]]],
       ['==', ['geometry-type'], 'LineString'],
     ],
     layout: { 'line-cap': 'round', 'line-join': 'round' },
-    paint: { 'line-color': color, 'line-width': width(stops) },
+    paint: { 'line-color': color, 'line-width': width(stops), ...(opacity ? { 'line-opacity': ['interpolate', ['linear'], ['zoom'], ...opacity.flat()] as unknown as number } : {}) },
   });
 
   // Widths at zoom 16 follow PLAN.md section 6: major 8.5 px, minor 4.2 px, paths 1.3 px.
   const major: [number, number][] = [[9, 0.6], [13, 2.6], [16, light ? 8.5 : 7.5], [19, 26]];
   const minor: [number, number][] = [[12, 0.4], [14, 1.4], [16, light ? 4.2 : 3.8], [19, 16]];
   const paths: [number, number][] = [[14, 0.5], [16, light ? 1.3 : 1.2], [19, 4]];
-  const casing = (stops: [number, number][]) => stops.map(([zoom, w]) => [zoom, w + (zoom >= 15 ? 2 : 1.2)] as [number, number]);
+  const casing = (stops: [number, number][]) => stops.map(([zoom, w]) => [zoom, w + (zoom >= 15 ? 1.6 : 1.2)] as [number, number]);
+  // By day a minor street is one thin line from afar, and opens into a white street with two edges as the map comes closer.
+  const thin: [number, number][] = [[12, 0.5], [13.6, 0.8], ...casing([[14.4, 1.8], [16, 4.2], [19, 16]])];
   // From nothing to the building's own height, between the two zooms.
   const rising = (property: string) => ['interpolate', ['linear'], ['zoom'], RISE_FROM, 0, RISE_UNTIL, ['get', property]] as unknown as number;
 
@@ -259,6 +273,14 @@ export function buildStyle(options: StyleOptions): StyleSpecification {
     { id: 'park', type: 'fill', source: 'tiles', 'source-layer': 'park', paint: { 'fill-color': c.park } },
     { id: 'water', type: 'fill', source: 'tiles', 'source-layer': 'water', filter: ['!=', ['get', 'brunnel'], 'tunnel'], paint: { 'fill-color': c.water } },
     {
+      id: 'shore',
+      type: 'line',
+      source: 'tiles',
+      'source-layer': 'water',
+      filter: ['!=', ['get', 'brunnel'], 'tunnel'],
+      paint: { 'line-color': c.shore, 'line-width': width([[9, 0.4], [13, 0.8], [16, 1.2]]) },
+    },
+    {
       id: 'waterway',
       type: 'line',
       source: 'tiles',
@@ -273,12 +295,21 @@ export function buildStyle(options: StyleOptions): StyleSpecification {
       source: 'tiles',
       'source-layer': 'building',
       minzoom: 13,
-      paint: { 'fill-color': c.building, 'fill-outline-color': c.buildingEdge },
+      paint: { 'fill-color': c.building },
     },
-    ...(c.minorCasing ? [road('minor-casing', MINOR, c.minorCasing, casing(minor), 13)] : []),
+    // Their edges only where a street is a street: from afar they would be the loudest lines on the map.
+    {
+      id: 'building-edge',
+      type: 'line',
+      source: 'tiles',
+      'source-layer': 'building',
+      minzoom: 14.5,
+      paint: { 'line-color': c.buildingEdge, 'line-width': 0.5 },
+    },
+    ...(c.minorCasing ? [road('minor-casing', MINOR, c.minorCasing, thin, 12)] : []),
     ...(c.majorCasing ? [road('major-casing', MAJOR, c.majorCasing, casing(major), 9)] : []),
     road('path', PATHS, c.path, paths, 15),
-    road('minor', MINOR, c.minor, minor, 12),
+    light ? road('minor', MINOR, c.minor, minor, 13.6, [[13.6, 0], [14.4, 1]]) : road('minor', MINOR, c.minor, minor, 12),
     road('major', MAJOR, c.major, major, 9),
     {
       id: 'rail',

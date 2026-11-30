@@ -14,8 +14,8 @@ describe('buildStyle', () => {
   });
 
   it('takes its colours from the map tokens of PLAN.md section 6', () => {
-    expect(DAY).toMatchObject({ land: '#ebf0f5', water: '#b9d2ea', park: '#dce7e0', major: '#ffffff', majorCasing: '#c2cedc', label: '#55657d' });
-    expect(NIGHT).toMatchObject({ land: '#0a192e', water: '#030c1a', park: '#0b1f31', major: '#28456e', minor: '#1a3254', label: '#7b8fac' });
+    expect(DAY).toMatchObject({ land: '#eef2f6', water: '#aed2f2', park: '#cfe3d6', major: '#c6d0dd', majorCasing: '#5d6f8a', label: '#3d4c63' });
+    expect(NIGHT).toMatchObject({ land: '#283a56', water: '#0a1838', park: '#1f4d50', major: '#8fa0be', minor: '#8193b1', label: '#eaf0f8' });
   });
 
   it('is flat from afar and raises the buildings from zoom 15, top-down, without a sky', () => {
@@ -81,6 +81,47 @@ describe('the sun and the theme', () => {
     // After sunset the direction no longer matters.
     expect(at(-20, 250)).toBe(at(-30, 290));
     expect(styleKey({ theme: 'light', locale: 'fi', sun: suns.noon })).not.toBe(styleKey({ theme: 'dark', locale: 'fi', sun: suns.noon }));
+  });
+});
+
+/** WCAG 2's contrast of two colours. */
+function contrast(a: string, b: string): number {
+  const light = (hex: string) =>
+    [0, 1, 2].reduce((sum, i) => {
+      const value = parseInt(hex.slice(1 + i * 2, 3 + i * 2), 16) / 255;
+      return sum + (value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4) * [0.2126, 0.7152, 0.0722][i];
+    }, 0);
+  const [high, low] = [light(a), light(b)].sort((x, y) => y - x);
+  return (high + 0.05) / (low + 0.05);
+}
+
+// Janne's brief of 30 Nov 2026: labels at least 4.5:1, roads and edges at least 3:1. On every step between dusk and night too.
+describe.each([['day', paletteFor('light')], ...[-4, -5, -6, -7, -8].map((altitude) => [`dark, the sun at ${altitude}°`, paletteFor('dark', altitude)] as const)] as const)('contrast, %s', (name, c) => {
+  it('names are 4.5:1 against what they stand on', () => {
+    for (const label of [c.label, c.placeLabel]) for (const ground of [c.labelHalo, c.land, c.park, c.building, c.building3d, c.water]) expect(contrast(label, ground), `${label} on ${ground}`).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(c.waterLabel, c.water)).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it('roads, or their edges where they have them, are 3:1 against land, parks and water', () => {
+    for (const road of [c.majorCasing ?? c.major, c.minorCasing ?? c.minor, c.path]) for (const ground of [c.land, c.park, c.water]) expect(contrast(road, ground), `${road} on ${ground}`).toBeGreaterThanOrEqual(3);
+  });
+
+  it('the edges of water and of buildings are 3:1 against the land', () => {
+    for (const ground of [c.land, c.water]) expect(contrast(c.shore, ground)).toBeGreaterThanOrEqual(3);
+    expect(contrast(c.buildingEdge, c.land)).toBeGreaterThanOrEqual(3);
+  });
+
+  it('water is the darkest ground in the dark, and a park never comes near the open green', () => {
+    const channels = (hex: string) => [0, 1, 2].map((i) => parseInt(hex.slice(1 + i * 2, 3 + i * 2), 16));
+    const chroma = (hex: string) => Math.max(...channels(hex)) - Math.min(...channels(hex));
+    const open = name === 'day' ? '#0d6e4f' : '#3ddba0';
+    expect(chroma(c.park)).toBeLessThan(chroma(open) * 0.55);
+    expect(contrast(c.park, open)).toBeGreaterThanOrEqual(4);
+    if (name === 'day') return;
+    for (const ground of [c.land, c.park, c.building, c.building3d]) expect(contrast(c.water, ground)).toBeGreaterThanOrEqual(1.5);
+    const [red, green, blue] = channels(c.park);
+    expect(blue).toBeGreaterThanOrEqual(green);
+    expect(red).toBeLessThan(green);
   });
 });
 
