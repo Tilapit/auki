@@ -1,8 +1,8 @@
 import type { Locator, Page } from '@playwright/test';
-import { kamppi } from '@/lib/fixtures/tiles';
+import { beyond, kamppi } from '@/lib/fixtures/tiles';
 import { expect, test } from './fixtures';
 import { FASTEST_PX_S, KEEP_PER_MS } from '@/lib/map/glide';
-import { hasWebGL, open, startRunning, touchscreen, world } from './helpers';
+import { dispatchTouches, hasWebGL, open, startRunning, touchscreen, world } from './helpers';
 
 /**
  * The map under a finger (Janne's phone test of 23 Nov 2026). What went wrong there: a
@@ -24,6 +24,19 @@ const pageScale = (page: Page) => page.evaluate(() => window.visualViewport?.sca
 async function placeOf(pin: Locator) {
   const [x, y] = await pin.evaluate((element) => ((element as HTMLElement).style.transform.match(/-?[\d.]+/g) ?? []).map(Number));
   return { x, y };
+}
+
+/** The dot has gone this way from where it was, to a few pixels: asked until the map has drawn it. */
+async function expectMoved(page: Page, from: { x: number; y: number }, way: { x: number; y: number }, message?: string) {
+  await expect
+    .poll(
+      async () => {
+        const now = await placeOf(dot(page));
+        return Math.max(Math.abs(now.x - from.x - way.x), Math.abs(now.y - from.y - way.y));
+      },
+      { message },
+    )
+    .toBeLessThanOrEqual(5);
 }
 
 async function centreOf(target: Locator) {
@@ -84,9 +97,9 @@ async function afterLifting(page: Page) {
 }
 
 /** The results with the real map under them, drawn and at rest. */
-async function live(page: Page) {
-  await startRunning(page, world(kamppi));
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('2 apteekkia auki juuri nyt');
+async function live(page: Page, pharmacies = kamppi, open = 2) {
+  await startRunning(page, world(pharmacies));
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(`${open} apteekkia auki juuri nyt`);
   test.skip(!(await hasWebGL(page)), 'This browser has no WebGL: no map to move.');
   await expect(root(page)).toHaveAttribute('data-basemap', 'live');
   await expect(root(page).locator('canvas')).toBeVisible();
@@ -100,6 +113,28 @@ async function toRow(page: Page, screen: Awaited<ReturnType<typeof touchscreen>>
   await screen.drag({ x: grab.x + grab.width / 2, y: grab.y + grab.height / 2 }, { x: grab.x + grab.width / 2, y: (page.viewportSize()?.height ?? 844) - 20 }, 12);
   await expect(page.locator('[data-sheet]')).toHaveAttribute('data-sheet', 'peek');
   await page.waitForTimeout(400);
+}
+
+/** The middle of the first small sign that nothing lies over, well clear of the bar and the sheet, and whose it is. */
+const freeSign = (page: Page) =>
+  page.evaluate(() => {
+    for (const pin of document.querySelectorAll<HTMLElement>('[data-pin][data-small]:not([data-away])')) {
+      const box = pin.querySelector('button')!.getBoundingClientRect();
+      const at = { x: box.left + box.width / 2, y: box.top + box.height / 2 };
+      if (!pin.inert && at.x > 60 && at.x < 330 && at.y > 130 && at.y < 560 && pin.contains(document.elementFromPoint(at.x, at.y))) return { ...at, id: pin.dataset.pin! };
+    }
+    return undefined;
+  });
+
+/** The map lowered until the open pharmacy to the south is under the sheet's row, and its chip is on the edge. */
+async function withChip(page: Page) {
+  const ground = { x: 100, y: 300 };
+  await dispatchTouches(page, [{ from: ground, to: { x: ground.x, y: ground.y + 260 } }]);
+  const chip = page.locator('[data-chip]');
+  await expect(chip).toHaveCount(1);
+  await expect(chip).toBeVisible();
+  await page.waitForTimeout(300);
+  return chip;
 }
 
 test.describe('with a finger', () => {
@@ -204,6 +239,130 @@ test.describe('with a finger', () => {
     const closer = await zoom(page);
     await screen.pinch([{ x: 60, y: 300 }, { x: 330, y: 420 }], [{ x: 160, y: 350 }, { x: 230, y: 380 }]);
     await expect.poll(() => zoom(page)).toBeLessThan(closer - 0.5);
+    expect(await pageScale(page)).toBe(1);
+  });
+
+  // Janne, 30 Nov 2026: on the iPhone app a pinch that began on a marker didn't move the map. Here
+  // every way two fingers can come down on markers, and what a tap then does.
+  test('a pinch with both fingers on markers zooms the map and opens nothing, and a tap then opens the one it lands on', async ({ page }) => {
+    await live(page);
+    const screen = await touchscreen(page);
+    await toRow(page, screen);
+    const kampin = marker(page, /^Kampin apteekki/);
+    const yliopiston = marker(page, /^Yliopiston apteekki/);
+    const nothingOpened = () => expect(page.getByRole('dialog')).toBeHidden();
+
+    // One finger on each of two markers, apart and together again.
+    const before = await zoom(page);
+    let [a, b] = [await centreOf(kampin), await centreOf(yliopiston)];
+    const way = { x: (a.x - b.x) * 0.3, y: (a.y - b.y) * 0.3 };
+    await screen.pinch([a, b], [{ x: a.x + way.x, y: a.y + way.y }, { x: b.x - way.x, y: b.y - way.y }]);
+    await expect.poll(() => zoom(page)).toBeGreaterThan(before + 0.4);
+    await nothingOpened();
+    await page.waitForTimeout(400);
+    const closer = await zoom(page);
+    [a, b] = [await centreOf(kampin), await centreOf(yliopiston)];
+    const middle = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+    const half = (from: { x: number; y: number }) => ({ x: (from.x + middle.x) / 2, y: (from.y + middle.y) / 2 });
+    await screen.pinch([a, b], [half(a), half(b)]);
+    await expect.poll(() => zoom(page)).toBeLessThan(closer - 0.6);
+    await nothingOpened();
+    await page.waitForTimeout(400);
+
+    // Both fingers on the same marker.
+    const farther = await zoom(page);
+    a = await centreOf(kampin);
+    await screen.pinch([{ x: a.x - 18, y: a.y }, { x: a.x + 18, y: a.y }], [{ x: a.x - 60, y: a.y - 12 }, { x: a.x + 60, y: a.y + 12 }]);
+    await expect.poll(() => zoom(page)).toBeGreaterThan(farther + 0.8);
+    await nothingOpened();
+    await page.waitForTimeout(400);
+
+    // The first finger lies on the marker before the second comes down.
+    const now = await zoom(page);
+    a = await centreOf(kampin);
+    b = { x: a.x - 120, y: a.y + 100 };
+    await screen.pinchOneByOne([a, b], [{ x: a.x - 30, y: a.y + 25 }, { x: b.x + 30, y: b.y - 25 }]);
+    await expect.poll(() => zoom(page)).toBeLessThan(now - 0.4);
+    await nothingOpened();
+    await page.waitForTimeout(400);
+
+    expect(await pageScale(page)).toBe(1);
+    await screen.tap(await centreOf(kampin));
+    await expect(page.getByRole('dialog').getByRole('heading', { level: 2 })).toHaveText('Kampin apteekki');
+  });
+
+  test('a pinch from afar and near: the marker under a finger becomes a sign, and a sign under a finger moves the map and still opens', async ({ page }) => {
+    await live(page, [...kamppi, ...beyond], 3);
+    const screen = await touchscreen(page);
+    await toRow(page, screen);
+    // Three levels out in one go, a finger on a marker in full that is a sign or no button at all at the end.
+    const before = await zoom(page);
+    const on = await centreOf(marker(page, /^Yliopiston apteekki/));
+    await expect(page.locator('[data-pin][data-small]')).toHaveCount(0);
+    const other = { x: 40, y: 150 };
+    await screen.pinch([on, other], [{ x: other.x + 36, y: other.y + 56 }, other], 30);
+    await expect.poll(() => zoom(page)).toBeLessThan(before - 2.2);
+    await expect.poll(() => page.locator('[data-pin][data-small]').count()).toBeGreaterThan(1);
+    await expect(page.getByRole('dialog')).toBeHidden();
+    await page.waitForTimeout(400);
+    // The dot back towards the middle, so that the signs around it have room.
+    const at = await placeOf(dot(page));
+    await screen.drag({ x: 200, y: 300 }, { x: 200 + (200 - at.x) * 0.9, y: 300 + (340 - at.y) * 0.9 });
+    await page.waitForTimeout(400);
+
+    const sign = await freeSign(page);
+    expect(sign).toBeDefined();
+    const from = await placeOf(dot(page));
+    await screen.drag(sign!, { x: sign!.x + 50, y: sign!.y + 40 });
+    await expect.poll(async () => (await placeOf(dot(page))).x - from.x).toBeGreaterThan(40);
+    expect((await placeOf(dot(page))).y - from.y).toBeGreaterThan(30);
+    await expect(page.getByRole('dialog')).toBeHidden();
+    await page.waitForTimeout(400);
+
+    const button = page.locator(`[data-pin="${sign!.id}"]`).getByRole('button');
+    const held = await centreOf(button);
+    const out = await zoom(page);
+    await screen.pinch([held, { x: held.x - 50, y: held.y + 60 }], [{ x: held.x + 20, y: held.y - 24 }, { x: held.x - 70, y: held.y + 84 }]);
+    await expect.poll(() => zoom(page)).toBeGreaterThan(out + 0.4);
+    await expect(page.getByRole('dialog')).toBeHidden();
+    expect(await pageScale(page)).toBe(1);
+    await page.waitForTimeout(700);
+    const name = (await button.getAttribute('aria-label'))!.split(',')[0];
+    await screen.tap(await centreOf(button));
+    await expect(page.getByRole('dialog').getByRole('heading', { level: 2 })).toHaveText(name);
+  });
+
+  // A touch goes to the element it began on: one taken out of the page takes the touch with it.
+  // Until 30 Nov 2026 a chip was, as soon as its pharmacy was on the map: the map stopped under the
+  // finger, and the next drag jumped by what was left of this one.
+  test('a drag and a pinch that begin on a chip go on when its pharmacy has come onto the map and the chip has gone', async ({ page }) => {
+    await live(page);
+    const screen = await touchscreen(page);
+    await toRow(page, screen);
+    let chip = await withChip(page);
+    const on = await centreOf(chip);
+    const before = await placeOf(dot(page));
+    await screen.drag(on, { x: on.x - 20, y: on.y - 260 }, 30);
+    await expect(chip).toHaveCount(0);
+    await expectMoved(page, before, { x: -20, y: -260 }, 'from the chip');
+    await expect(page.getByRole('dialog')).toBeHidden();
+
+    // The next drag goes as far as its own finger does.
+    const after = await placeOf(dot(page));
+    await screen.drag({ x: 100, y: 250 }, { x: 160, y: 330 });
+    await expectMoved(page, after, { x: 60, y: 80 }, 'the next drag');
+
+    // And a pinch with one finger on the chip zooms all the way: by as much as the fingers came together.
+    await screen.drag({ x: 160, y: 330 }, { x: 100, y: 250 });
+    chip = await withChip(page);
+    const finger = await centreOf(chip);
+    const closer = await zoom(page);
+    const other = { x: finger.x, y: 150 };
+    const share = (finger.y - 120 - 270) / (finger.y - other.y);
+    await screen.pinch([finger, other], [{ x: finger.x, y: finger.y - 120 }, { x: other.x, y: 270 }], 30);
+    await expect.poll(async () => (await zoom(page)) - closer).toBeLessThan(Math.log2(share) * 0.8);
+    await expect(chip).toHaveCount(0);
+    await expect(page.getByRole('dialog')).toBeHidden();
     expect(await pageScale(page)).toBe(1);
   });
 
@@ -384,6 +543,71 @@ test.describe('with a finger', () => {
     // The chip went with the map: it is placed by the same code that places the markers.
     expect(await chip.evaluate((element) => (element as HTMLElement).style.transform)).not.toBe(chipBefore);
     expect(gaps.length).toBeGreaterThan(40);
+  });
+});
+
+// In both browsers, with touches made in the page (`dispatchTouches` says what they can't show).
+test.describe('where a touch goes', () => {
+  /** The card's marker, once the sheet is down to its row and the map has the screen. */
+  const started = async (page: Page) => {
+    await live(page);
+    await page.locator('[data-grab]').focus();
+    const grab = (await page.locator('[data-grab]').boundingBox())!;
+    await page.mouse.move(grab.x + grab.width / 2, grab.y + grab.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(grab.x + grab.width / 2, 780, { steps: 8 });
+    await page.mouse.move(grab.x + grab.width / 2, 824, { steps: 2 });
+    await page.mouse.up();
+    await expect(page.locator('[data-sheet]')).toHaveAttribute('data-sheet', 'peek');
+    await page.waitForTimeout(400);
+  };
+
+  test('a pan that begins on a marker moves the map with the finger and opens nothing', async ({ page }) => {
+    await started(page);
+    const on = await centreOf(marker(page, /^Kampin apteekki/));
+    const before = await placeOf(dot(page));
+    await dispatchTouches(page, [{ from: on, to: { x: on.x - 90, y: on.y + 70 } }]);
+    await expectMoved(page, before, { x: -90, y: 70 });
+    await expect(page.getByRole('dialog')).toBeHidden();
+  });
+
+  test('a pinch with both fingers on markers, or one, zooms the map and opens nothing; a tap opens the pharmacy', async ({ page }) => {
+    await started(page);
+    const kampin = marker(page, /^Kampin apteekki/);
+    const yliopiston = marker(page, /^Yliopiston apteekki/);
+    let on = await centreOf(kampin);
+    const second = await centreOf(yliopiston);
+    let before = await zoom(page);
+    const middle = { x: (on.x + second.x) / 2, y: (on.y + second.y) / 2 };
+    const half = (from: { x: number; y: number }) => ({ x: (from.x + middle.x) / 2, y: (from.y + middle.y) / 2 });
+    await dispatchTouches(page, [{ from: on, to: half(on) }, { from: second, to: half(second) }]);
+    await expect.poll(() => zoom(page)).toBeLessThan(before - 0.6);
+    await expect(page.getByRole('dialog')).toBeHidden();
+    await page.waitForTimeout(400);
+
+    on = await centreOf(kampin);
+    before = await zoom(page);
+    await dispatchTouches(page, [{ from: on, to: { x: on.x + 30, y: on.y - 30 } }, { from: { x: on.x - 110, y: on.y + 120 }, to: { x: on.x - 140, y: on.y + 150 } }]);
+    await expect.poll(() => zoom(page)).toBeGreaterThan(before + 0.3);
+    await expect(page.getByRole('dialog')).toBeHidden();
+    await page.waitForTimeout(700);
+
+    const at = await centreOf(kampin);
+    await page.touchscreen.tap(at.x, at.y);
+    await expect(page.getByRole('dialog').getByRole('heading', { level: 2 })).toHaveText('Kampin apteekki');
+  });
+
+  test('a drag that begins on a chip goes on when the chip has gone', async ({ page }) => {
+    await started(page);
+    const chip = await withChip(page);
+    const on = await centreOf(chip);
+    const before = await placeOf(dot(page));
+    await dispatchTouches(page, [{ from: on, to: { x: on.x - 20, y: on.y - 260 } }], 30);
+    await expect(chip).toHaveCount(0);
+    await expectMoved(page, before, { x: -20, y: -260 }, 'from the chip');
+    const after = await placeOf(dot(page));
+    await dispatchTouches(page, [{ from: { x: 100, y: 250 }, to: { x: 160, y: 330 } }]);
+    await expectMoved(page, after, { x: 60, y: 80 }, 'the next drag');
   });
 });
 
