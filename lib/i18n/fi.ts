@@ -1,4 +1,4 @@
-import { BRAND } from '../brand';
+import { BRAND } from '../brand.ts';
 
 /**
  * Finnish UI strings. Finnish is written first; en.ts follows this shape.
