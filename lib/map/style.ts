@@ -76,7 +76,7 @@ export const DAY: MapPalette = {
 /** PLAN.md section 6, "Map style": the dark column, by night. */
 export const NIGHT: MapPalette = {
   land: '#283a56',
-  water: '#0a1838',
+  water: '#0a1b46',
   shore: '#7690b8',
   park: '#1f4d50',
   building: '#31456a',
@@ -253,7 +253,7 @@ export function buildStyle(options: StyleOptions): StyleSpecification {
   // Widths at zoom 16 follow PLAN.md section 6: major 8.5 px, minor 4.2 px, paths 1.3 px.
   const major: [number, number][] = [[9, 0.6], [13, 2.6], [16, light ? 8.5 : 7.5], [19, 26]];
   const minor: [number, number][] = [[12, 0.4], [14, 1.4], [16, light ? 4.2 : 3.8], [19, 16]];
-  const paths: [number, number][] = [[14, 0.5], [16, light ? 1.3 : 1.2], [19, 4]];
+  const paths: [number, number][] = [[16, light ? 1.3 : 1.2], [19, 4]];
   const casing = (stops: [number, number][]) => stops.map(([zoom, w]) => [zoom, w + (zoom >= 15 ? 1.6 : 1.2)] as [number, number]);
   // By day a minor street is one thin line from afar, and opens into a white street with two edges as the map comes closer.
   const thin: [number, number][] = [[12, 0.5], [13.6, 0.8], ...casing([[14.4, 1.8], [16, 4.2], [19, 16]])];
@@ -308,7 +308,7 @@ export function buildStyle(options: StyleOptions): StyleSpecification {
     },
     ...(c.minorCasing ? [road('minor-casing', MINOR, c.minorCasing, thin, 12)] : []),
     ...(c.majorCasing ? [road('major-casing', MAJOR, c.majorCasing, casing(major), 9)] : []),
-    road('path', PATHS, c.path, paths, 15),
+    road('path', PATHS, c.path, paths, 16),
     light ? road('minor', MINOR, c.minor, minor, 13.6, [[13.6, 0], [14.4, 1]]) : road('minor', MINOR, c.minor, minor, 12),
     road('major', MAJOR, c.major, major, 9),
     {

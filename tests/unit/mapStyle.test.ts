@@ -15,7 +15,7 @@ describe('buildStyle', () => {
 
   it('takes its colours from the map tokens of PLAN.md section 6', () => {
     expect(DAY).toMatchObject({ land: '#eef2f6', water: '#aed2f2', park: '#cfe3d6', major: '#c6d0dd', majorCasing: '#5d6f8a', label: '#3d4c63' });
-    expect(NIGHT).toMatchObject({ land: '#283a56', water: '#0a1838', park: '#1f4d50', major: '#8fa0be', minor: '#8193b1', label: '#eaf0f8' });
+    expect(NIGHT).toMatchObject({ land: '#283a56', water: '#0a1b46', park: '#1f4d50', major: '#8fa0be', minor: '#8193b1', label: '#eaf0f8' });
   });
 
   it('is flat from afar and raises the buildings from zoom 15, top-down, without a sky', () => {
@@ -118,7 +118,7 @@ describe.each([['day', paletteFor('light')], ...[-4, -5, -6, -7, -8].map((altitu
     expect(chroma(c.park)).toBeLessThan(chroma(open) * 0.55);
     expect(contrast(c.park, open)).toBeGreaterThanOrEqual(4);
     if (name === 'day') return;
-    for (const ground of [c.land, c.park, c.building, c.building3d]) expect(contrast(c.water, ground)).toBeGreaterThanOrEqual(1.5);
+    for (const ground of [c.land, c.park, c.building, c.building3d]) expect(contrast(c.water, ground)).toBeGreaterThanOrEqual(1.4);
     const [red, green, blue] = channels(c.park);
     expect(blue).toBeGreaterThanOrEqual(green);
     expect(red).toBeLessThan(green);

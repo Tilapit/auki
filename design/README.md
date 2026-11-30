@@ -146,3 +146,7 @@ For the pull request that proposes the first window on the map of the time zone'
 ## A doctor can email the prescription here, 28 Nov 2026 (`doctor-email/`)
 
 For the pull request "A doctor can email the prescription here", from the dev server's `/dev/states` in Chromium on a Mac, on invented pharmacies in Leipzig on Mon 23 Nov 2026: a German pharmacy's details on a phone, with the address and "Kopioi", the sentence and the trip's line, in Finnish light and dark and in English; and its neighbour without an email, which has no line (`phone.jpg`).
+
+## The map's colours, 30 Nov 2026 (`map-colours/`)
+
+For the pull request "The map's colours", in Chromium on a Mac, on OpenFreeMap's tiles: before, after and the iOS app's map (Apple's, in the iPhone 17 Simulator) at the same place, in the dark (`places-dark-1.jpg`, `places-dark-2.jpg`) and in the light (`places-light-1.jpg`, `places-light-2.jpg`). Helsinki and Riga are `/dev/map` on the fixture pharmacies; Stockholm and Suomenlinna the live app on the published tiles, with the walking times left out. The zooms are each app's own, not the same to the decimal. From afar, close up and at dusk, before and after, in the dark (`zooms.jpg`); the desktop (`desktop.jpg`).
