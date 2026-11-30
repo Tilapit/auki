@@ -15,7 +15,7 @@ import { ProgressView } from '@/components/ProgressView';
 import { SearchingView } from '@/components/SearchingView';
 import { helsinki, helsinkiSearched, helsinkiStraight } from '@/lib/fixtures/helsinki';
 import { athens, athensNight } from '@/lib/fixtures/athens';
-import { leipzigFarOpen, leipzigNothingOpen, leipzigOneOpen } from '@/lib/fixtures/leipzig';
+import { leipzigEmail, leipzigFarOpen, leipzigNothingOpen, leipzigOneOpen } from '@/lib/fixtures/leipzig';
 import { malaga, malagaLate, malagaNear, malagaNoPhone } from '@/lib/fixtures/malaga';
 import { riga, rigaFarOpen, rigaNothingOpen } from '@/lib/fixtures/riga';
 import { EXAMPLE_MEDICINE } from '@/lib/fixtures/stock';
@@ -221,6 +221,8 @@ export const renderers: Record<string, () => ReactNode> = {
   'duty-nothing-open': () => <ResultsView scene={leipzigNothingOpen} sheet="expanded" />,
   'duty-nothing-open-half': () => <ResultsView scene={leipzigNothingOpen} />,
   'duty-row': () => <ResultsView scene={leipzigOneOpen} sheet="expanded" />,
+  'doctor-email': () => <ResultsView scene={leipzigEmail} sheet="expanded" detailId="n507" />,
+  'doctor-email-none': () => <ResultsView scene={leipzigEmail} sheet="peek" detailId="n503" />,
   'duty-note': () => <ResultsView scene={athens} sheet="expanded" />,
   'duty-door': () => <ResultsView scene={athensNight} sheet="expanded" />,
 

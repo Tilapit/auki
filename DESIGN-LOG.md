@@ -1374,6 +1374,41 @@ Entry format:
 - If the map is wanted without a third party before the press: the same window with the city's dimmed map as a picture from our own origin, one per zone, made when the tiles are made, and the signs from our own tile square. It would carry the time zone to our own origin only. Not built.
 - Status: a proposal, waiting for Janne. The default first window is unchanged.
 
+## 2026-11-28: A doctor can email the prescription here: one line in a pharmacy's details
+- Where: `PharmacySheet` (the email row), `components/DoctorEmailParts.tsx` (the copy button and the line, with their data), `lib/doctorEmail.ts` (the rule, the list of codes for the first load, and the file's loader), `lib/i18n/doctorEmail.ts` (its words, out of the first window's `fi.ts` and `en.ts`); `/dev/states`: "A doctor can email the prescription here" (`doctor-email`, `doctor-email-none`), on invented pharmacies in Leipzig. Figure in `design/doctor-email/`.
+- Change: Janne's request of 28 Nov 2026: "Where a country's data says a doctor's email to the pharmacy works (doctorSends) and OpenStreetMap has the pharmacy's email, the pharmacy's details show one line saying that a doctor can email the prescription to this pharmacy, with the address to copy and the country's caveat and source. Nowhere else." Built so: in the email row, "Kopioi" at the end of the address's first line; under the address, across both columns of the group and with no rule between, "Lääkäri voi lähettää reseptin tähän apteekkiin sähköpostilla, jos apteekki hyväksyy sen." / "A doctor can email the prescription to this pharmacy, if the pharmacy accepts it.", then the trip's line for the pharmacy's country under the banner's label, "Suomalaisella reseptillä." / "With a prescription from Finland.". The countries: HR, DE, AT, CH, DK, NO, IT, SI and SK, those with `doctorSends` and a `field` line; a unit test holds the first load's list equal to the data.
+- Decided on the way, each provisional:
+  - **In the email row, not a block of its own.** The address is shown once: the copy button sits beside it, and the sentence and the trip's line are a second value of the same row (a second `dd`), across the group so the line has the width to read without a hyphen in every line. A separate block would have shown the address twice or pointed up at it.
+  - **The hedge in the sentence: "jos apteekki hyväksyy sen".** The brief allowed at most "a doctor can send it here by email" plus the caveat. Three of the nine countries' trip lines (Austria, Italy, Croatia) say nothing of email: there the caveat alone would leave the sentence unqualified, so the sentence carries its own condition, and the line says how often it worked where the trip counted it.
+  - **The source is the banner's label.** The trip's line is shown as the banner shows it, under "Suomalaisella reseptillä.", with its place, month and count as the line already says them. The app has no page for the trip's findings to link to, and no other source is named.
+  - **Not tied to the prescription's country.** The rule is the brief's: the pharmacy's country and its email. Someone whose prescription is from the pharmacy's own country sees it too, under the label that says it was tried with prescriptions from Finland.
+  - **The copy button**: a text button in the link's colour at the small size, 44 px tall reaching into the row's padding so the row does not grow; its name "Kopioi sähköpostiosoite" begins with its word (WCAG 2.5.3). After a copy it says "Kopioitu" for two seconds, its name with it, and a polite live region says it once. Both words take the same place, so nothing moves. Where the page may not write to the clipboard (an address without HTTPS, a refusal), the address is selected instead, for the device's own copy. Nothing is sent or kept.
+  - **The line arrives when it is needed.** `data/countries/here.ts` belongs to the prescription guidance, which is not in the first load; the line's file is asked for when such a pharmacy's details open, as the duty lookup is. Until it is there the email row is as it is everywhere else.
+- Not changed: the card, the list, the counter card and its "Lääkäri lähettää" variant, the banner, what any request sends, the iOS app.
+- Why: Where the trip saw a doctor's email accepted, the pharmacy's own address is what the doctor needs, and the details are where it already stands.
+- Status: the rule by Janne's request; the wording, the place and the rest above provisional.
+
+## 2026-11-29: The doctor's email line: for a prescription from another country, with the trip's email result as its caveat
+- Where: `lib/doctorEmail.ts` (the rule), `data/countries/here.ts` (`doctorEmail`, a new field), `components/DoctorEmailParts.tsx`, `PharmacySheet` (takes `home`), `ResultsView` (passes it).
+- Change: Janne's brief of 29 Nov 2026, replacing three points of the entry of 28 Nov:
+  - **Only when the prescription's country differs from the pharmacy's.** The prescription's country is the home country (`lib/home.ts`). Where it is not known yet (the banner would ask), the line is not shown either: the rule needs the two to differ, and an unknown country can't be said to. A country outside the list ("Muu maa") is another country, so the line shows.
+  - **The countries**: CH, DE, SI, SK, PT, IT, HR and AT. Not DK or NO, where email was mostly refused (in Denmark fax is the legal remote route), and never SE, where it isn't allowed. Portugal is new: a PDF emailed to the pharmacy was accepted in Lisbon.
+  - **The caveat is the trip's email result**, naming the city and the count, in the user's language, and not the country's general trip line (which in Austria, Italy and Croatia said nothing of email). The texts, under the banner's label "Suomalaisella reseptillä.":
+    - CH: "Kokeiltu Zürichissä 11/2026: sähköpostilla lähetetty resepti kävi 3/3 apteekissa."
+    - DE: "Kokeiltu Münchenissä 11/2026: lääkärin sähköposti tai faksi kävi 5/5 apteekissa. Berliinissä sähköposti kävi 1/3 apteekissa."
+    - SI: "Kokeiltu Ljubljanassa 11/2026: sähköpostilla lähetetty resepti kävi 2/3 apteekissa."
+    - SK: "Kokeiltu Bratislavassa 11/2026, 6 apteekkia: useampi hyväksyi lääkärin sähköpostilla lähettämän reseptin."
+    - PT: "Kokeiltu Lissabonissa 11/2026, 6 apteekkia: apteekkiin sähköpostilla lähetetty PDF-resepti kävi."
+    - IT: "Kokeiltu Milanossa 11/2026, 4 apteekkia: sähköpostilla lähetetty resepti kävi."
+    - HR: "Kokeiltu Zagrebissa 11/2026, 5 apteekkia: varmin tapa oli, että lääkäri lähettää reseptin sähköpostilla ja apteekki tulostaa ja leimaa sen."
+    - AT: "Kokeiltu Wienissä 11/2026: 1/4 apteekista sanoi, että lääkärin sähköposti käy."
+- Decided on the way, provisional:
+  - **Where the trip gave no count of yeses** (SK "several", PT, IT, HR), the line gives the city's sample instead ("6 apteekkia"), as the general Bratislava line already did, so every caveat has a number.
+  - **The counter card is untouched.** Its "Lääkäri lähettää" variant still follows `doctorSends` (DK and NO keep it: there the question at the counter is still worth asking, and fax is part of it). The line and the card now read different fields.
+- Kept: "…jos apteekki hyväksyy sen.", the place in the email row, the copy button, the file of its own.
+- Why: Janne's brief. The line now promises only what the trip saw of email, where it saw it.
+- Status: the rule and the countries by Janne's brief; the wording of the eight caveats provisional.
+
 ## 2026-11-29: The prescription guidance as one file for the iOS app
 - Where: `scripts/guidance.ts` (`npm run guidance`), `data/countries/guidance.json`, `tests/vectors/guidance.json`
 - Change: the iOS app gets the "Resepti kotimaasta?" banner and the counter card. It reads them from one JSON file written from `data/countries/`: the two answers of every pair (992 of them) with their status, sentence, notes and sources; every source with its page's date and the day it was read; the research trip's line per country (sample size, month and city, with prescriptions from Finland); the card's lines by language with their `reviewed` flag, and each home country's name in each card language.

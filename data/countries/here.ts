@@ -13,6 +13,12 @@
  * `doctorSends`: on the trip a prescription sent straight to the pharmacy by email or fax was
  * accepted there at least once, so the counter card offers the question.
  *
+ * `doctorEmail`: the trip's result for a prescription emailed to the pharmacy, with its city and
+ * count, where it supports the line in a pharmacy's details that a doctor can email the
+ * prescription there (lib/doctorEmail.ts; Janne, 29 Nov 2026). Not in Denmark or Norway, where
+ * email was mostly refused (in Denmark fax is the legal remote route), and never in Sweden,
+ * where it is not allowed.
+ *
  * Wording rules (PLAN.md section 8): nothing here presents a medicine as sold without a
  * prescription.
  */
@@ -31,6 +37,7 @@ export interface Here {
   language: string;
   doctorSends?: boolean;
   field?: Text;
+  doctorEmail?: Text;
 }
 
 export const HERE: Here[] = [
@@ -100,6 +107,10 @@ export const HERE: Here[] = [
       fi: 'Kokeiltu Zagrebissa 11/2026: e-resepti toimi pelkällä henkilötodistuksella 1/5 apteekissa. Kaksi halusi myös eurooppalaisen sairaanhoitokortin, ja kaksi ei löytänyt järjestelmää.',
       en: 'Tried in Zagreb, 11/2026: the e-prescription worked with an ID alone at 1 of 5 pharmacies. Two also wanted the European Health Insurance Card, and two could not find the system.',
     },
+    doctorEmail: {
+      fi: 'Kokeiltu Zagrebissa 11/2026, 5 apteekkia: varmin tapa oli, että lääkäri lähettää reseptin sähköpostilla ja apteekki tulostaa ja leimaa sen.',
+      en: 'Tried in Zagreb, 11/2026, 5 pharmacies: the safest route was for the doctor to email the prescription, and for the pharmacy to print and stamp it.',
+    },
   },
   {
     code: 'PT',
@@ -109,6 +120,10 @@ export const HERE: Here[] = [
     field: {
       fi: 'Kokeiltu Lissabonissa 11/2026: yksikään 6 apteekista ei pystynyt hakemaan e-reseptiä. Paperinen resepti kävi 3/3 apteekissa.',
       en: 'Tried in Lisbon, 11/2026: none of 6 pharmacies had a way to look the e-prescription up. A paper prescription was accepted at 3 of 3.',
+    },
+    doctorEmail: {
+      fi: 'Kokeiltu Lissabonissa 11/2026, 6 apteekkia: apteekkiin sähköpostilla lähetetty PDF-resepti kävi.',
+      en: 'Tried in Lisbon, 11/2026, 6 pharmacies: a PDF of the prescription emailed to the pharmacy was accepted.',
     },
   },
   {
@@ -131,6 +146,10 @@ export const HERE: Here[] = [
       fi: 'Kokeiltu Berliinissä, Frankfurtissa, Stuttgartissa ja Münchenissä 11/2026: lääkärin sähköposti kävi 8/11 apteekissa. Frankfurtissa 4/4 vaati alkuperäisen paperireseptin.',
       en: 'Tried in Berlin, Frankfurt, Stuttgart and Munich, 11/2026: a doctor’s email was accepted at 8 of 11 pharmacies. In Frankfurt 4 of 4 required the paper original.',
     },
+    doctorEmail: {
+      fi: 'Kokeiltu Münchenissä 11/2026: lääkärin sähköposti tai faksi kävi 5/5 apteekissa. Berliinissä sähköposti kävi 1/3 apteekissa.',
+      en: 'Tried in Munich, 11/2026: a doctor’s email or fax was accepted at 5 of 5 pharmacies. In Berlin email was accepted at 1 of 3.',
+    },
   },
   {
     code: 'AT',
@@ -142,6 +161,10 @@ export const HERE: Here[] = [
       fi: 'Kokeiltu Wienissä 11/2026: resepti puhelimen näytöltä, PDF:nä tai kuvana, kävi 4/4 apteekissa.',
       en: 'Tried in Vienna, 11/2026: the prescription shown on a phone, as a PDF or a photo, was accepted at 4 of 4 pharmacies.',
     },
+    doctorEmail: {
+      fi: 'Kokeiltu Wienissä 11/2026: 1/4 apteekista sanoi, että lääkärin sähköposti käy.',
+      en: 'Tried in Vienna, 11/2026: 1 of 4 pharmacies said a doctor’s email works.',
+    },
   },
   {
     code: 'CH',
@@ -150,6 +173,10 @@ export const HERE: Here[] = [
     language: 'de',
     doctorSends: true,
     field: {
+      fi: 'Kokeiltu Zürichissä 11/2026: sähköpostilla lähetetty resepti kävi 3/3 apteekissa.',
+      en: 'Tried in Zürich, 11/2026: a prescription sent by email was accepted at 3 of 3 pharmacies.',
+    },
+    doctorEmail: {
       fi: 'Kokeiltu Zürichissä 11/2026: sähköpostilla lähetetty resepti kävi 3/3 apteekissa.',
       en: 'Tried in Zürich, 11/2026: a prescription sent by email was accepted at 3 of 3 pharmacies.',
     },
@@ -212,6 +239,10 @@ export const HERE: Here[] = [
       fi: 'Kokeiltu Milanossa ja Roomassa 11/2026: resepti puhelimen näytöltä kävi Milanossa 4/4 apteekissa, ja Roomassa 3/3 apteekkia olisi toimittanut lääkkeen.',
       en: 'Tried in Milan and Rome, 11/2026: a prescription on a phone was accepted at 4 of 4 pharmacies in Milan, and in Rome 3 of 3 would have dispensed.',
     },
+    doctorEmail: {
+      fi: 'Kokeiltu Milanossa 11/2026, 4 apteekkia: sähköpostilla lähetetty resepti kävi.',
+      en: 'Tried in Milan, 11/2026, 4 pharmacies: a prescription sent by email was accepted.',
+    },
   },
   {
     code: 'MT',
@@ -233,6 +264,10 @@ export const HERE: Here[] = [
       fi: 'Kokeiltu Ljubljanassa 11/2026: sähköpostilla lähetetty resepti kävi 2/3 apteekissa. Kolmas vaati alkuperäisen paperireseptin tai paikallisen reseptin.',
       en: 'Tried in Ljubljana, 11/2026: a prescription sent by email was accepted at 2 of 3 pharmacies. The third required the paper original or a local prescription.',
     },
+    doctorEmail: {
+      fi: 'Kokeiltu Ljubljanassa 11/2026: sähköpostilla lähetetty resepti kävi 2/3 apteekissa.',
+      en: 'Tried in Ljubljana, 11/2026: a prescription sent by email was accepted at 2 of 3 pharmacies.',
+    },
   },
   {
     code: 'SK',
@@ -243,6 +278,10 @@ export const HERE: Here[] = [
     field: {
       fi: 'Kokeiltu Bratislavassa 11/2026, 6 apteekkia: useampi hyväksyi sähköpostilla lähetetyn reseptin, ja osa vaati paperisen.',
       en: 'Tried in Bratislava, 11/2026, 6 pharmacies: several accepted a prescription sent by email, and some required the paper one.',
+    },
+    doctorEmail: {
+      fi: 'Kokeiltu Bratislavassa 11/2026, 6 apteekkia: useampi hyväksyi lääkärin sähköpostilla lähettämän reseptin.',
+      en: 'Tried in Bratislava, 11/2026, 6 pharmacies: several accepted a prescription emailed by the doctor.',
     },
   },
   // The rest of the EU and the EEA. The trip did not go to these: no `field` and no `doctorSends`.

@@ -1,0 +1,78 @@
+/*
+ * In the email row of a pharmacy's facts: the address and its copy button on one line, the
+ * sentence and the trip's line under them, in the facts' own quiet type. No new colours.
+ */
+
+.line {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.address {
+  min-width: 0;
+}
+
+/*
+ * A text button in the link's colour, as tall as a finger needs (PLAN.md section 9), without
+ * growing the row: it reaches into the row's padding. Its two words share one place.
+ */
+.copy {
+  display: inline-grid;
+  flex: none;
+  align-items: center;
+  justify-items: end;
+  min-height: 44px;
+  margin: -10px -8px -10px 0;
+  padding: 0 8px;
+  border: 0;
+  border-radius: var(--r-button);
+  background: transparent;
+  color: var(--link);
+  font: inherit;
+  font-size: var(--t-s);
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.word {
+  grid-area: 1 / 1;
+}
+
+.copy:not([data-copied]) .word:last-child,
+.copy[data-copied] .word:first-child {
+  visibility: hidden;
+}
+
+.copy[data-copied] {
+  color: var(--ink-2);
+}
+
+.copy:hover .word {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.note {
+  display: block;
+  color: var(--ink-2);
+  font-size: var(--t-s);
+  line-height: 1.45;
+  overflow-wrap: normal;
+}
+
+.sends {
+  display: block;
+  color: var(--ink);
+}
+
+.field {
+  display: block;
+  margin-top: 4px;
+}
+
+.fieldLabel {
+  color: var(--ink);
+  font-weight: 600;
+}

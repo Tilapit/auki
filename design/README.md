@@ -142,3 +142,7 @@ For the pull request that gives the nearest open pharmacy a halo and the walking
 ## The first window on the map, a proposal, 28 Nov 2026 (`first-map/`)
 
 For the pull request that proposes the first window on the map of the time zone's city, in Chromium on a Mac: the current window from `/dev/states`, then the proposal live from `/dev/first/<city>` on OpenFreeMap's tiles and the published pharmacy tiles, as they were on Saturday 28 Nov 2026 at about 22.25 (Helsinki in light and dark, Riga in light) (`phone.jpg`); and at desktop size, the current window and the proposal in dark (`desktop.jpg`).
+
+## A doctor can email the prescription here, 28 Nov 2026 (`doctor-email/`)
+
+For the pull request "A doctor can email the prescription here", from the dev server's `/dev/states` in Chromium on a Mac, on invented pharmacies in Leipzig on Mon 23 Nov 2026: a German pharmacy's details on a phone, with the address and "Kopioi", the sentence and the trip's line, in Finnish light and dark and in English; and its neighbour without an email, which has no line (`phone.jpg`).

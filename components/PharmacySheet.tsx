@@ -3,6 +3,7 @@
 import { Fragment } from 'react';
 import { lowerFirst } from '@/lib/format';
 import { useMapApp } from '@/hooks/useMapApp';
+import { doctorEmailOf, useDoctorEmail } from '@/lib/doctorEmail';
 import { useI18n } from '@/lib/i18n/context';
 import { rich } from '@/lib/i18n/rich';
 import { directionsUrl, emailAddress, osmNoteUrl, websiteHost, type MapApp } from '@/lib/maps';
@@ -34,6 +35,8 @@ interface Props {
   nextOpenWithStreet?: boolean;
   /** Abroad: the counter card is offered here too, not only for the nearest pharmacy. */
   country?: CountryInfo;
+  /** The prescription's country (lib/home.ts), undefined while it is not known. */
+  home?: string;
   onShowCard?: () => void;
   /** Opens the medicine dialog for this pharmacy's country. Left out where the country has no stock search of its own. */
   onMedicine?: () => void;
@@ -90,8 +93,10 @@ function breakable(address: string) {
  * map app where there is one, Apple's on an iPhone, an iPad and a Mac, and Google's elsewhere;
  * the other of the two is a row of the list (hooks/useMapApp.ts). The pharmacy's own email and website are
  * shown when OpenStreetMap has them: emailing a prescription ahead often works (PLAN.md section 2).
+ * Where the research trip saw a prescription emailed to a pharmacy accepted in the pharmacy's
+ * country, and the prescription is from another country, the email row also says so, with the trip's line and a button that copies the address (lib/doctorEmail.ts).
  */
-export function PharmacySheet({ pharmacy, distance, city, headingId, nextOpen, nextOpenWithStreet, country, onShowCard, onMedicine, medicineSite, report, onClose, onSelect }: Props) {
+export function PharmacySheet({ pharmacy, distance, city, headingId, nextOpen, nextOpenWithStreet, country, home, onShowCard, onMedicine, medicineSite, report, onClose, onSelect }: Props) {
   const i18n = useI18n();
   const { t, f } = i18n;
   const name = displayName(i18n, pharmacy);
@@ -110,6 +115,11 @@ export function PharmacySheet({ pharmacy, distance, city, headingId, nextOpen, n
   const access = pharmacy.wheelchair && [t.sheet.wheelchair[pharmacy.wheelchair], pharmacy.wheelchairNote].filter(Boolean).join('. ');
   const nextWay = nextOpen && travel(i18n, nextOpen, distance);
   const email = pharmacy.email && emailAddress(pharmacy.email);
+  // A doctor can email the prescription here: only in a country where the trip saw that work, for a
+  // prescription from another country, in a file of its own.
+  const doctorEmail = doctorEmailOf(pharmacy, home);
+  const doctor = useDoctorEmail(doctorEmail !== undefined);
+  const doctorField = doctorEmail !== undefined ? doctor?.doctorEmailField(pharmacy.country) : undefined;
   const website = pharmacy.website && websiteHost(pharmacy.website);
   const fix = (
     <ExternalLink href={osmNoteUrl(pharmacy.lat, pharmacy.lon)} aria-label={t.sheet.fixLabel(name)}>
@@ -211,8 +221,20 @@ export function PharmacySheet({ pharmacy, distance, city, headingId, nextOpen, n
             <>
               <dt>{t.sheet.email}</dt>
               <dd>
-                <a href={`mailto:${email}`}>{breakable(email)}</a>
+                {doctor && doctorEmail && doctorField ? (
+                  <doctor.CopyAddress address={doctorEmail}>
+                    <a href={`mailto:${email}`}>{breakable(email)}</a>
+                  </doctor.CopyAddress>
+                ) : (
+                  <a href={`mailto:${email}`}>{breakable(email)}</a>
+                )}
               </dd>
+              {/* A second value of the same row, across both columns: what a doctor can do with the address above. */}
+              {doctor && doctorField && (
+                <dd className={styles.wide}>
+                  <doctor.DoctorEmailNote field={doctorField} />
+                </dd>
+              )}
             </>
           )}
           {website && pharmacy.website && (
