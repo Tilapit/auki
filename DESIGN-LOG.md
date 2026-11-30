@@ -1415,17 +1415,6 @@ Entry format:
 - Why: the sentences are the web's, Finnish cases included, and are written out pair by pair as the web shows them, so the iOS app builds none of its own: only the card's lines are put together there, the way `phrases.ts` puts them together, from the names the web's own `Intl.DisplayNames` gives. A sentence or a note many pairs share is written once in a table: 925 KB, of which 458 KB are the 1,693 distinct sentences. A unit test reads every pair back from the file and holds it equal to `guideFor`; `tests/vectors/guidance.json` holds 160 of the web's answers, which the iOS tests compare theirs with.
 - Status: done
 
-## 2026-11-30: The export for the iOS app also has a pharmacy's details: the medicine hand-off, the duty lookup, the doctor's email line
-- Where: `scripts/guidance.ts` (`buildDetails`), `data/countries/guidance.json` (`details`), `lib/stock/provider.ts` and `providers.ts` (`link`), `tests/vectors/medicine.json`
-- Change: by Janne's brief of 30 Nov 2026 for the iOS app: a pharmacy's details there as here, "from the same shared export as the banner and the card". The file gets one more key, `details`, with three parts, each with its data and its texts in both languages:
-  - `medicine`: the five stock searches the live app hands over to (FI, DE, AT, NO, IS), each with its address as data, its coverage, the day it was checked and its own texts, the Finnish site's steps included; and the dialog's own texts. Sweden's Fass, which waits for Lif's agreement, is not in the file.
-  - `duty`: the thirteen countries of `data/countries/duty.ts` with their lookup, number, door note and source, and the lookup's texts.
-  - `doctorEmail`: the research trip's email result for the eight countries where the line is shown, and the line's texts.
-- A provider's address is data now (`link`: the plain address, and the search page with its parameter where the service takes a name), and `handoff` is made from it and nothing else, so the other app builds the same address. `tests/vectors/medicine.json` has the name as it goes into a link and each provider's address for fifteen typed names; the iOS app's tests run against it.
-- `lib/i18n/fi.ts` and `en.ts` import `../brand.ts` with its ending, as the data files do, so that the script can read them.
-- Not changed: anything the web app shows or sends. The file is 944 KB (925 before).
-- Status: done
-
 ## 2026-11-30: An Overpass answer from an old copy of OpenStreetMap is no answer (the limit provisional)
 - Where: `pipeline/fetch.ts` (`OSM_BASE_MAX_AGE_SECONDS`, `readAnswer`), `pipeline/run.ts` (`report`), PLAN.md 7.2
 - Change: by Janne's yes of 30 Nov 2026. The pipeline reads the date an Overpass instance gives for its copy of OpenStreetMap (`timestamp_osm_base`) and refuses an answer whose copy is too old: the country counts as not fetched, keeps its data, and the second pass and the later attempt ask for it again. The run's summary has two new columns for a fresh country, the server that answered and that date with how far behind it was; the log has a line per country with the same.
@@ -1437,3 +1426,14 @@ Entry format:
   - **Nothing new in `index.json` or the tiles.** The server and the date are in the run's summary and log only, so the tile contract (`docs/tiles.md`) and the iOS app are untouched.
 - Not changed: the checks and their thresholds, the number of requests (three at most per country and attempt), saved answers read with `--cached` (they are old on purpose).
 - Status: the refusal and the summary by Janne's brief; the 24 hours and the missing-date rule provisional.
+
+## 2026-11-30: The export for the iOS app also has a pharmacy's details: the medicine hand-off, the duty lookup, the doctor's email line
+- Where: `scripts/guidance.ts` (`buildDetails`), `data/countries/guidance.json` (`details`), `lib/stock/provider.ts` and `providers.ts` (`link`), `tests/vectors/medicine.json`
+- Change: by Janne's brief of 30 Nov 2026 for the iOS app: a pharmacy's details there as here, "from the same shared export as the banner and the card". The file gets one more key, `details`, with three parts, each with its data and its texts in both languages:
+  - `medicine`: the five stock searches the live app hands over to (FI, DE, AT, NO, IS), each with its address as data, its coverage, the day it was checked and its own texts, the Finnish site's steps included; and the dialog's own texts. Sweden's Fass, which waits for Lif's agreement, is not in the file.
+  - `duty`: the thirteen countries of `data/countries/duty.ts` with their lookup, number, door note and source, and the lookup's texts.
+  - `doctorEmail`: the research trip's email result for the eight countries where the line is shown, and the line's texts.
+- A provider's address is data now (`link`: the plain address, and the search page with its parameter where the service takes a name), and `handoff` is made from it and nothing else, so the other app builds the same address. `tests/vectors/medicine.json` has the name as it goes into a link and each provider's address for fifteen typed names; the iOS app's tests run against it.
+- `lib/i18n/fi.ts` and `en.ts` import `../brand.ts` with its ending, as the data files do, so that the script can read them.
+- Not changed: anything the web app shows or sends. The file is 944 KB (925 before).
+- Status: done
