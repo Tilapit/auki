@@ -42,7 +42,7 @@ What was asked about:
 - E-prescription: not possible.
 - Paper: Frankfurt 4/4 required the original. In Stuttgart one insisted on it.
 - Phone PDF: Frankfurt 0/4. Stuttgart 1/4, for a migraine medicine only.
-- Email: Munich 5/5 (the doctor's email or fax). Stuttgart: one said yes, and a test worked.
+- Email: Munich 5/5 (the doctor's email or fax). Stuttgart: one said yes, and a test worked. Berlin: 1/3 (Janne, 29 Nov 2026; Berlin's visits are in PLAN sections 2 and 8.2, not in this file).
 - Practice varied by city. Pharmacies with "International" in the name were more flexible. Staff often questioned the medicine itself.
 
 ### Greece: Athens, 4

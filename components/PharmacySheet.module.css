@@ -145,6 +145,13 @@
   display: block;
 }
 
+/* A value under the row it belongs to, across both columns, with no rule between the two. */
+.facts .wide {
+  grid-column: 1 / -1;
+  padding-top: 0;
+  border-top: 0;
+}
+
 .footnote {
   color: var(--meta);
   font-size: var(--t-xs);

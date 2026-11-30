@@ -78,3 +78,13 @@ export const leipzigNothingOpen: Scene = scene(centre);
 export const leipzigFarOpen: Scene = scene(centre, { farOpen: { pharmacy: farAway, meters: distanceMeters(CENTRE, farAway) } });
 /** One nearby pharmacy is open until midnight, past six that have closed: our answer stays first. */
 export const leipzigOneOpen: Scene = scene(centre.map((p) => (p.id === 'n507' ? { ...p, hours: daily('08:00', '24:00') } : p)));
+
+/**
+ * A doctor can email the prescription here (PLAN.md section 5): the one open until midnight has
+ * an email in OpenStreetMap, invented like the rest, and the visitor's prescription is from
+ * Finland. Its neighbour on Parkstraße has a phone and no email: no line in its details.
+ */
+export const leipzigEmail: Scene = {
+  ...scene(centre.map((p) => (p.id === 'n507' ? { ...p, hours: daily('08:00', '24:00'), email: 'apotheke.bahnhof@example.de' } : p))),
+  home: 'FI',
+};

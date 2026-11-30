@@ -1,8 +1,10 @@
 'use client';
 
 import type { ComponentProps } from 'react';
+import { primeDoctorEmail } from '@/lib/doctorEmail';
 import { primeDuty } from '@/lib/duty';
 import { primeGuidance } from '@/lib/guidance';
+import * as doctorEmail from '../DoctorEmailParts';
 import * as duty from '../DutyParts';
 import * as parts from '../GuidanceParts';
 import { ResultsView as Live } from '../ResultsView';
@@ -13,6 +15,8 @@ import { ResultsView as Live } from '../ResultsView';
 primeGuidance(parts);
 // The duty lookups likewise (lib/duty.ts).
 primeDuty(duty);
+// And the line of a pharmacy's details where a doctor can email the prescription (lib/doctorEmail.ts).
+primeDoctorEmail(doctorEmail);
 
 /** The results view of /dev/states and /dev/map: the live one, with the guidance already there. */
 export function ResultsView(props: ComponentProps<typeof Live>) {
