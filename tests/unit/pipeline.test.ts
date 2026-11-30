@@ -116,7 +116,7 @@ describe('reading an answer', () => {
 
     it('refuses an answer from a copy more than a day old, and says its date and its age', () => {
       expect(() => readAnswer(MALTA, malta, BASE + OSM_BASE_MAX_AGE_SECONDS + 1, INSTANCES[1])).toThrow(/old copy of OpenStreetMap, from 2026-11-23T13:55:02Z, 24 h behind \(the limit is 24 h\)/);
-      // The kind of answer the second instance gave on 28 and 29 Nov 2026. How old its copy was is not known: 77 days is invented.
+      // The kind of answer the second instance gave from 28 to 30 Nov 2026, from a copy about six months old by its content. This date is invented.
       expect(() => readAnswer(MALTA, malta, BASE + 77 * 86400, INSTANCES[1])).toThrow(/from 2026-11-23T13:55:02Z, 77 days behind/);
     });
 
@@ -232,7 +232,7 @@ describe('fetching a country', () => {
   });
 
   describe('an old copy of OpenStreetMap', () => {
-    /** The same answer from an old copy, as the second instance gave on 28 and 29 Nov 2026. The date is invented: 77 days before the fetch. */
+    /** The same answer from an old copy, as the second instance gave from 28 to 30 Nov 2026. The date is invented: 77 days before the fetch. */
     const old: Reply = { status: 200, body: { ...fixture('malta.json'), osm3s: { timestamp_osm_base: '2026-09-07T03:12:00Z' } } };
 
     it('from the second instance is no answer: the country is not fetched, and the reason names the server and the date', async () => {
