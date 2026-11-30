@@ -116,7 +116,7 @@ describe('reading an answer', () => {
 
     it('refuses an answer from a copy more than a day old, and says its date and its age', () => {
       expect(() => readAnswer(MALTA, malta, BASE + OSM_BASE_MAX_AGE_SECONDS + 1, INSTANCES[1])).toThrow(/old copy of OpenStreetMap, from 2026-11-23T13:55:02Z, 24 h behind \(the limit is 24 h\)/);
-      // The kind of answer the second instance gave from 28 to 30 Nov 2026, from a copy about six months old by its content. This date is invented.
+      // The kind of answer the second instance gave from 28 to 30 Nov 2026, from a copy of 15 Jul 2026 (138 days behind). The 77 days here are invented.
       expect(() => readAnswer(MALTA, malta, BASE + 77 * 86400, INSTANCES[1])).toThrow(/from 2026-11-23T13:55:02Z, 77 days behind/);
     });
 
