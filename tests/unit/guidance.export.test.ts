@@ -2,6 +2,11 @@ import fs from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { everyPair, guideFor } from '@/data/countries';
 import type { CardPhrases, CardVariant } from '@/lib/types';
+import { DUTY } from '@/data/countries/duty';
+import { DOCTOR_EMAIL_COUNTRIES } from '@/lib/doctorEmail';
+import { DUTY_ROTATES } from '@/lib/duty';
+import { handoffOf, type StockLink } from '@/lib/stock/provider';
+import { AWAITING_AGREEMENT, PROVIDERS } from '@/lib/stock/providers';
 import { OUT, buildGuidance, serialize } from '@/scripts/guidance';
 
 type Export = ReturnType<typeof buildGuidance>;
@@ -79,5 +84,42 @@ describe('the guidance exported for the iOS app', () => {
   it('has the date of every source and a reviewed flag for every language of the card', () => {
     for (const source of Object.values(data.sources)) expect(source.checked).toMatch(/^\d{4}-\d{2}-\d{2}$/);
     for (const language of Object.values(data.phrases)) expect(typeof language.reviewed).toBe('boolean');
+  });
+
+  describe('details: what a pharmacy\'s details show by its country', () => {
+    const { medicine, duty, doctorEmail } = data.details;
+
+    it('has every stock search the live app hands over to, and none that waits for an agreement', () => {
+      expect(Object.keys(medicine.providers).sort()).toEqual(PROVIDERS.map((provider) => provider.country).sort());
+      for (const waiting of AWAITING_AGREEMENT) expect(medicine.providers[waiting.country]).toBeUndefined();
+    });
+
+    it('gives, from the link written out as data, the address each provider\'s own hand-off gives', () => {
+      const names = [undefined, '', 'Burana', '  Pänädöl   forte ', 'a&b=c?d#e'];
+      for (const provider of PROVIDERS) {
+        const exported = medicine.providers[provider.country];
+        const fromData = handoffOf(exported.link as StockLink);
+        for (const name of names) expect(fromData({ medicine: name }), `${provider.country} ${name}`).toEqual(provider.handoff({ medicine: name }));
+        // Every address is on one of the provider's hosts, and a provider that takes no name has no search page.
+        expect(exported.hosts).toContain(new URL(exported.link.plain).host);
+        expect('search' in exported.link).toBe(provider.takesMedicine);
+        expect((exported.texts as { open: { fi: string; en: string } }).open.fi).toMatch(/^Avaa /);
+      }
+    });
+
+    it('has every country with a duty entry, and the ones where pharmacies take turns are the web\'s own list', () => {
+      expect(Object.keys(duty.countries).sort()).toEqual(DUTY.map((entry) => entry.code).sort());
+      const rotating = Object.entries(duty.countries).filter(([, entry]) => entry.kind === 'rotating').map(([code]) => code);
+      expect(rotating.sort()).toEqual([...DUTY_ROTATES].sort());
+      for (const entry of Object.values(duty.countries)) expect(entry.source.checked).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+      expect(duty.texts.why.fi).toBe('{country}: apteekit päivystävät vuorotellen, kun muut ovat kiinni. Vuoro ei näy näissä aukioloajoissa.');
+      expect(duty.texts.call.en).toBe('Call {number}');
+    });
+
+    it('has the trip\'s email result for exactly the countries where the line is shown', () => {
+      expect(Object.keys(doctorEmail.countries).sort()).toEqual([...DOCTOR_EMAIL_COUNTRIES].sort());
+      expect(doctorEmail.texts.sends.fi).toBe('Lääkäri voi lähettää reseptin tähän apteekkiin sähköpostilla, jos apteekki hyväksyy sen.');
+      expect(doctorEmail.texts.field.fi).toBe('Suomalaisella reseptillä.');
+    });
   });
 });

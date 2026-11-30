@@ -60,6 +60,18 @@ export interface StockLookupQuery {
  */
 export type StockLookup = (query: StockLookupQuery, signal: AbortSignal) => Promise<StockAnswer>;
 
+/**
+ * Where a provider's hand-off leads, as data: the iOS app builds the same address from it
+ * (data/countries/guidance.json, written by scripts/guidance.ts). `plain` is the service's own
+ * way in. Where its search page takes the name, `search` is that page and `parameter` the
+ * query parameter the name goes in, written as a browser writes it (encodeURIComponent).
+ */
+export interface StockLink {
+  plain: string;
+  search?: string;
+  parameter?: string;
+}
+
 export interface StockProvider {
   /** ISO 3166-1 code of the country whose pharmacies the service knows. */
   country: string;
@@ -72,6 +84,8 @@ export interface StockProvider {
   coverage?: StockCoverage;
   /** Whether the service's address can carry a medicine's name. The field is offered only then. */
   takesMedicine: boolean;
+  /** The address of the hand-off, as data. `handoff` is made from it and from nothing else. */
+  link: StockLink;
   handoff(query?: StockQuery): StockHandoff;
   /** Where the address pattern and the terms were checked, and when (docs/research/medicine-availability.md). */
   checked: string;
@@ -96,4 +110,12 @@ export function medicineText(raw: string | undefined): string | undefined {
     .slice(0, MEDICINE_MAX_LENGTH)
     .trim();
   return text || undefined;
+}
+
+/** The hand-off of a link: the search page with the name in it where there is a name and the page takes one, else the plain address. */
+export function handoffOf(link: StockLink): (query?: StockQuery) => StockHandoff {
+  return ({ medicine }: StockQuery = {}) => {
+    const name = link.search && link.parameter ? medicineText(medicine) : undefined;
+    return name ? { url: `${link.search}?${link.parameter}=${encodeURIComponent(name)}`, withMedicine: true } : { url: link.plain, withMedicine: false };
+  };
 }

@@ -9,17 +9,21 @@
  * behind the Danish e-ID, and only for the user's own prescriptions.
  */
 
-import { medicineText, type StockProvider, type StockQuery } from './provider.ts';
+import { handoffOf, type StockLink, type StockProvider } from './provider.ts';
 
 /**
  * A service whose search page takes the name in one query parameter, written as a browser
  * would write it. Without a name the link opens `plain`, the service's own way in.
  */
 function searchPage(search: string, parameter: string, plain = search) {
-  return ({ medicine }: StockQuery = {}) => {
-    const name = medicineText(medicine);
-    return name ? { url: `${search}?${parameter}=${encodeURIComponent(name)}`, withMedicine: true } : { url: plain, withMedicine: false };
-  };
+  const link: StockLink = { plain, search, parameter };
+  return { link, handoff: handoffOf(link) };
+}
+
+/** A service whose address takes no name: one page, always the same. */
+function page(plain: string) {
+  const link: StockLink = { plain };
+  return { link, handoff: handoffOf(link) };
 }
 
 /**
@@ -35,7 +39,7 @@ const FI: StockProvider = {
   channel: 'web',
   coverage: 'most',
   takesMedicine: true,
-  handoff: searchPage('https://www.apteekki.fi/laakehaku.html', 'ehto'),
+  ...searchPage('https://www.apteekki.fi/laakehaku.html', 'ehto'),
   checked: '2026-11-25',
 };
 
@@ -53,7 +57,7 @@ const DE: StockProvider = {
   channel: 'web',
   coverage: 'some',
   takesMedicine: true,
-  handoff: searchPage('https://ihreapotheken.de/suche', 'search', 'https://ihreapotheken.de/'),
+  ...searchPage('https://ihreapotheken.de/suche', 'search', 'https://ihreapotheken.de/'),
   checked: '2026-11-25',
 };
 
@@ -69,7 +73,7 @@ const AT: StockProvider = {
   channel: 'app',
   coverage: 'most',
   takesMedicine: false,
-  handoff: () => ({ url: 'https://www.apothekerkammer.at/apoapp', withMedicine: false }),
+  ...page('https://www.apothekerkammer.at/apoapp'),
   checked: '2026-11-25',
 };
 
@@ -86,7 +90,7 @@ const NO: StockProvider = {
   channel: 'web',
   coverage: 'most',
   takesMedicine: false,
-  handoff: () => ({ url: 'https://www.apotek.no/kampanje/lagerstatus-i-apotek', withMedicine: false }),
+  ...page('https://www.apotek.no/kampanje/lagerstatus-i-apotek'),
   checked: '2026-11-25',
 };
 
@@ -103,7 +107,7 @@ const IS: StockProvider = {
   hosts: ['island.is'],
   channel: 'web',
   takesMedicine: false,
-  handoff: () => ({ url: 'https://island.is/en/medicine-shortages-and-remedies-for-patients', withMedicine: false }),
+  ...page('https://island.is/en/medicine-shortages-and-remedies-for-patients'),
   checked: '2026-11-27',
 };
 
@@ -120,7 +124,7 @@ const SE: StockProvider = {
   channel: 'web',
   coverage: 'most',
   takesMedicine: true,
-  handoff: searchPage('https://fass.se/search', 'query', 'https://fass.se/pharmacy-stock-status'),
+  ...searchPage('https://fass.se/search', 'query', 'https://fass.se/pharmacy-stock-status'),
   checked: '2026-11-25',
 };
 

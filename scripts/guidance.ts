@@ -20,6 +20,16 @@
  *   `names`: each home country's name in each of those languages, as the web's browser
  *   gives it (Intl.DisplayNames), for the card's "Riik: Soome." line.
  *
+ * - `details`: what a pharmacy's details show beyond OpenStreetMap's facts, country by country:
+ *   - `medicine`: the countries' own stock searches the app hands over to (lib/stock/providers.ts,
+ *     the live ones only), each with its `link` as data and its texts, and the dialog's own texts;
+ *   - `duty`: where pharmacies take turns out of hours, the country's lookup, its number and
+ *     its source (data/countries/duty.ts), and the lookup's texts;
+ *   - `doctorEmail`: the research trip's result for a prescription emailed to a pharmacy, in
+ *     the countries where the line is shown (data/countries/here.ts), and the line's texts.
+ *   Slots in braces are filled by the app: {site}, {phone}, {date}, {country}, {number}, {by},
+ *   {checked}, {pharmacy}, and the Finnish site's own words {price}, {button}, {column}, {yes}, {no}.
+ *
  * tests/unit/guidance.export.test.ts fails when this file and data/countries/ disagree, and
  * reads every pair back from it to check that it gives what guideFor gives.
  */
@@ -29,6 +39,12 @@ import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import type { CardVariant } from '../lib/types';
 import { HERE, HOMES, OTHER, PHRASES, REQUIRED, SOURCES, countryName, everyPair, guideFor, homesFor, inEea, type Note } from '../data/countries/index.ts';
+import { DUTY } from '../data/countries/duty.ts';
+import { DOCTOR_EMAIL } from '../lib/i18n/doctorEmail.ts';
+import en from '../lib/i18n/en.ts';
+import fi from '../lib/i18n/fi.ts';
+import { MEDICINE_MAX_LENGTH } from '../lib/stock/provider.ts';
+import { PROVIDERS } from '../lib/stock/providers.ts';
 
 type Text = { fi: string; en: string };
 
@@ -69,6 +85,84 @@ function table<T>(): { rows: T[]; place: (value: T) => number } {
   };
 }
 
+/** Both languages of one text of lib/i18n, picked the same way from each. */
+const both = <T>(pick: (t: typeof fi) => T): { fi: T; en: T } => ({ fi: pick(fi), en: pick(en as typeof fi) });
+
+/** Every string of a service's texts in both languages: { intro: {fi, en}, steps: { lead: {fi, en}, … }, … }. */
+function paired(a: unknown, b: unknown): unknown {
+  if (typeof a === 'string') return { fi: a, en: b as string };
+  return Object.fromEntries(Object.entries(a as Record<string, unknown>).map(([key, value]) => [key, paired(value, (b as Record<string, unknown>)[key])]));
+}
+
+/**
+ * What a pharmacy's details show beyond OpenStreetMap's facts: the medicine hand-off, the duty
+ * lookup and the doctor's email line, each with its data and its texts. Only what the live
+ * web app offers: a provider that waits for an agreement is not here.
+ */
+export function buildDetails() {
+  const services = fi.medicine.services as Record<string, unknown>;
+  const servicesEn = en.medicine.services as Record<string, unknown>;
+  return {
+    medicine: {
+      maxLength: MEDICINE_MAX_LENGTH,
+      texts: {
+        title: both((t) => t.medicine.title),
+        short: both((t) => t.medicine.short),
+        label: both((t) => t.medicine.label),
+        sent: both((t) => t.medicine.sent),
+        nothingSent: both((t) => t.medicine.nothingSent),
+        confirm: both((t) => t.medicine.confirm),
+        confirmCall: both((t) => t.medicine.confirmCall),
+        coverage: {
+          most: both((t) => t.medicine.coverage.most),
+          some: both((t) => t.medicine.coverage.some),
+          chain: both((t) => t.medicine.coverage.chain),
+        },
+      },
+      providers: Object.fromEntries(
+        PROVIDERS.map((provider) => [
+          provider.country,
+          {
+            id: provider.id,
+            hosts: provider.hosts,
+            channel: provider.channel,
+            ...(provider.coverage ? { coverage: provider.coverage } : {}),
+            takesMedicine: provider.takesMedicine,
+            link: provider.link,
+            checked: provider.checked,
+            texts: paired(services[provider.id], servicesEn[provider.id]),
+          },
+        ]),
+      ),
+    },
+    duty: {
+      texts: {
+        title: both((t) => t.duty.title),
+        why: both((t) => t.duty.why('{country}')),
+        find: both((t) => t.duty.find),
+        regions: both((t) => t.duty.regions),
+        call: both((t) => t.duty.call('{number}')),
+        callSub: both((t) => t.duty.callSub),
+        turns: both((t) => t.duty.turns),
+        door: both((t) => t.duty.door),
+        source: both((t) => t.duty.source),
+      },
+      countries: Object.fromEntries(DUTY.map(({ code, ...duty }) => [code, duty])),
+    },
+    doctorEmail: {
+      texts: {
+        sends: { fi: DOCTOR_EMAIL.fi.sends, en: DOCTOR_EMAIL.en.sends },
+        copy: { fi: DOCTOR_EMAIL.fi.copy, en: DOCTOR_EMAIL.en.copy },
+        copyLabel: { fi: DOCTOR_EMAIL.fi.copyLabel, en: DOCTOR_EMAIL.en.copyLabel },
+        copied: { fi: DOCTOR_EMAIL.fi.copied, en: DOCTOR_EMAIL.en.copied },
+        /** The label every line of the research trip stands under: it was made with prescriptions from Finland. */
+        field: both((t) => t.banner.field),
+      },
+      countries: Object.fromEntries(HERE.flatMap((place) => (place.doctorEmail ? [[place.code, place.doctorEmail]] : []))),
+    },
+  };
+}
+
 export function buildGuidance() {
   const texts = table<Text>();
   const notes = table<Note>();
@@ -93,7 +187,10 @@ export function buildGuidance() {
       'Written by scripts/guidance.ts in Tilapit/auki from data/countries/ (npm run guidance). Do not edit: change data/countries/ and run it again. ' +
       'Texts are {fi, en}. pairs[home][here].e is the electronic prescription, .p the paper one; text and notes are places in texts and notes. ' +
       'card lists the counter card\'s formats for the pair, in the order the card offers them; without it there is no card. ' +
-      `A home country the list does not have is "${OTHER}". There is nothing to say at home, nor in a country "here" does not list.`,
+      `A home country the list does not have is "${OTHER}". There is nothing to say at home, nor in a country "here" does not list. ` +
+      'details is what a pharmacy\'s details show by its country: medicine.providers (the stock search to hand over to, with link.search?parameter=<the name, as encodeURIComponent writes it> or link.plain), ' +
+      'duty.countries (how pharmacies cover the hours when others are closed, and where the one on duty is found) and doctorEmail.countries (the research trip\'s result for an emailed prescription). ' +
+      'A country without an entry gets nothing. Slots in braces are filled by the app.',
     other: OTHER,
     homes: HOMES.map((entry) => ({ code: entry.code, eea: inEea(entry.code), name: entry.name, inCountry: entry.inCountry })),
     order: { fi: homesFor('fi').map((entry) => entry.code), en: homesFor('en').map((entry) => entry.code) },
@@ -117,6 +214,7 @@ export function buildGuidance() {
         return name ? [[entry.code, name]] : [];
       }))]),
     ),
+    details: buildDetails(),
   };
 }
 

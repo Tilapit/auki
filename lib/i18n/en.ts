@@ -1,4 +1,4 @@
-import { BRAND } from '../brand';
+import { BRAND } from '../brand.ts';
 import type { Dictionary } from './index';
 
 /** English UI strings. Same shape as fi.ts, which is written first. */

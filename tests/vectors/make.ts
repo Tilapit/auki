@@ -15,6 +15,8 @@ import { hoursStatus, localMoment } from '../../lib/hoursStatus.ts';
 import type { HoursStatus } from '../../lib/hoursStatus.ts';
 import { TILE_ZOOM, decodeTile, distanceToTile, encodeTile, searchStep, tileBounds, tileKey, tileOf } from '../../lib/tiles.ts';
 import type { GridJson, Hours, Interval, LatLon, Tile, TilePharmacy, TileRef } from '../../lib/tiles.ts';
+import { medicineText } from '../../lib/stock/provider.ts';
+import { PROVIDERS } from '../../lib/stock/providers.ts';
 import { weekHours } from '../../lib/week.ts';
 import { clockAt, dateAt, dayNumber, instantOf, startOfDay, wallAt, weekdayAt } from '../../lib/zone.ts';
 import type { Wall } from '../../lib/zone.ts';
@@ -543,6 +545,40 @@ function guidanceVectors() {
 
 // ---------------------------------------------------------------------------
 
+/**
+ * The medicine hand-off (lib/stock): the name as it goes into a link, and the link each live
+ * provider's hand-off opens for it. The iOS app builds the same links from the `link` data of
+ * data/countries/guidance.json, and must give exactly these addresses.
+ */
+function medicineVectors() {
+  const typed = [
+    'Burana',
+    '  burana   400 mg ',
+    'Pänädöl forte',
+    'Ibuprofeeni/kodeiini 400 mg + 30 mg',
+    'a&b=c?d#e%f',
+    "D-vitamiini (20 µg) 'forte'! ~*",
+    'Bu\u0000rana\tforte\nretard',
+    'Para\u00a0Tabs\u2009500',
+    'Ｆｕｌｌ　ｗｉｄｔｈ',
+    'Ωmega 3 💊',
+    'x'.repeat(79) + ' yz',
+    'y'.repeat(100),
+    '',
+    '   ',
+    '\u0007\u001f',
+  ];
+  return {
+    about:
+      'medicineText(typed): the name as it goes into a link (control characters to spaces, whitespace collapsed, trimmed, cut to 80 UTF-16 units, trimmed again), or null when nothing is left. ' +
+      'handoffs: for each live provider, by its country, the address its hand-off opens for each typed name: link.search?parameter=<encodeURIComponent(name)> where the provider takes a name and one is left, else link.plain.',
+    text: typed.map((raw) => ({ typed: raw, text: medicineText(raw) ?? null })),
+    handoffs: PROVIDERS.flatMap((provider) => [undefined, ...typed].map((raw) => ({ country: provider.country, typed: raw ?? null, ...provider.handoff({ medicine: raw }) }))),
+  };
+}
+
+// ---------------------------------------------------------------------------
+
 export function buildVectors(): Record<string, unknown> {
   return {
     'zone.json': zoneVectors(),
@@ -553,6 +589,7 @@ export function buildVectors(): Record<string, unknown> {
     'ehditko.json': ehditkoVectors(),
     'week.json': weekVectors(),
     'guidance.json': guidanceVectors(),
+    'medicine.json': medicineVectors(),
   };
 }
 
