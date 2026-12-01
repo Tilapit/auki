@@ -35,6 +35,22 @@ async function pixelOf(page: Page, place: { lat: number; lon: number }) {
   return { x: dot.x + east / metersPerPixel, y: dot.y - north / metersPerPixel };
 }
 
+/**
+ * Waits until the map has drawn a sign at this point, as a person does before pressing it: the
+ * pointer over a drawn sign is a hand. The layer's data is there before its picture is (`signs`
+ * counts the data), and on a slow machine the picture comes seconds after a zoom has ended.
+ */
+async function drawnAt(page: Page, at: { x: number; y: number }) {
+  await expect
+    .poll(async () => {
+      // The map looks under the pointer when the pointer moves.
+      await page.mouse.move(at.x + 1, at.y);
+      await page.mouse.move(at.x, at.y);
+      return root(page).locator('canvas').evaluate((canvas) => (canvas as HTMLElement).style.cursor);
+    })
+    .toBe('pointer');
+}
+
 async function live(page: Page, now = MONDAY_EVENING) {
   const asked = await startRunning(page, world(everything), now);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(now === MONDAY_EVENING ? '3 apteekkia auki juuri nyt' : /apteekkia auki juuri nyt$/);
@@ -67,6 +83,7 @@ test('a sign opens its pharmacy like a row does, and it becomes the marked one',
   await zoomOut(page, 3);
   const meilahti = beyond.find((pharmacy) => pharmacy.name === 'Meilahden apteekki')!;
   const at = await pixelOf(page, meilahti);
+  await drawnAt(page, at);
   // A finger is not that exact: a few pixels beside the sign still count.
   await page.mouse.click(at.x + 6, at.y - 5);
   const sheet = page.getByRole('dialog');
@@ -128,6 +145,7 @@ const meilahti = beyond.find((pharmacy) => pharmacy.name === 'Meilahden apteekki
 /** A press on the sign in Meilahti opens it: the layer is there, with its data and its pictures. */
 async function signStillWorks(page: Page) {
   const at = await pixelOf(page, meilahti);
+  await drawnAt(page, at);
   await page.mouse.click(at.x, at.y);
   await expect(page.getByRole('dialog').getByRole('heading', { level: 2 })).toHaveText('Meilahden apteekki');
 }
