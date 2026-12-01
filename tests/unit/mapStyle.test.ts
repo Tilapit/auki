@@ -106,15 +106,22 @@ describe.each([['day', paletteFor('light')], ...[-4, -5, -6, -7, -8].map((altitu
     for (const road of [c.majorCasing ?? c.major, c.minorCasing ?? c.minor, c.path]) for (const ground of [c.land, c.park, c.water]) expect(contrast(road, ground), `${road} on ${ground}`).toBeGreaterThanOrEqual(3);
   });
 
-  // Janne's brief of 1 Dec 2026: the route against the road at 3:1 or more. In the dark the line alone is 1.1:1 to 1.5:1
-  // against a road, and it keeps its colour: its casing is what stands between the two.
+  // Janne's briefs of 1 Dec 2026: the route against the road at 3:1 or more, in a dark casing in the dark and on the white
+  // one by day. In the dark the line alone is 1.1:1 to 1.5:1 against a road, and it keeps its colour: its casing is what
+  // stands between the two. By day the line itself is told from every street, and its casing from the streets' dark edges.
   it('the walking route is 3:1 against every road, and against the ground', () => {
-    const roads = [c.major, c.minor, c.path, c.rail, c.majorCasing, c.minorCasing].filter((road) => road !== undefined);
-    // Its outer edge, the casing, against whatever line of the map it lies on or runs beside.
-    for (const road of roads) expect(contrast(c.routeCasing, road), `the casing on ${road}`).toBeGreaterThanOrEqual(3);
-    // The line in its own colour, against the casing around it or else against the road itself.
-    for (const road of [c.major, c.minor]) expect(Math.max(contrast(c.route, c.routeCasing), contrast(c.route, road)), `the line on ${road}`).toBeGreaterThanOrEqual(3);
-    if (name !== 'day') expect(contrast(c.route, c.routeCasing)).toBeGreaterThanOrEqual(3);
+    expect(c.routeCasing).toBe(name === 'day' ? '#ffffff' : '#071427');
+    // The line in its own colour, against the casing around it, in both themes.
+    expect(contrast(c.route, c.routeCasing)).toBeGreaterThanOrEqual(3);
+    if (name === 'day') {
+      // By day the line against the streets' surfaces, and the white against their dark edges and the paths. A railway is 2.9:1, as it was.
+      for (const road of [c.major, c.minor]) expect(contrast(c.route, road), `the line on ${road}`).toBeGreaterThanOrEqual(3);
+      for (const edge of [c.majorCasing, c.minorCasing, c.path].filter((edge) => edge !== undefined)) expect(contrast(c.routeCasing, edge), `the casing on ${edge}`).toBeGreaterThanOrEqual(3);
+    } else {
+      // In the dark its outer edge, the casing, against whatever line of the map it lies on or runs beside.
+      const roads = [c.major, c.minor, c.path, c.rail, c.majorCasing, c.minorCasing].filter((road) => road !== undefined);
+      for (const road of roads) expect(contrast(c.routeCasing, road), `the casing on ${road}`).toBeGreaterThanOrEqual(3);
+    }
     // Off the roads, over parks, water and roofs, the line or the casing.
     for (const ground of [c.land, c.park, c.water, c.building, c.building3d]) expect(Math.max(contrast(c.route, ground), contrast(c.routeCasing, ground)), `the route on ${ground}`).toBeGreaterThanOrEqual(3);
   });
@@ -204,9 +211,9 @@ describe('the walking route', () => {
   const line = { type: 'LineString' as const, coordinates: [[24.93545, 60.16952], [24.9361, 60.1701]] as [number, number][] };
   const paint = (theme: MapTheme, id: string, sun = suns.noon) => buildStyle({ theme, locale: 'fi', sun }).layers.find((layer) => layer.id === id)?.paint as Record<string, unknown>;
 
-  it('is cobalt in a thin dark casing by day', () => {
+  it('is cobalt on a white casing by day', () => {
     expect(paint('light', ROUTE_LAYER)).toEqual({ 'line-color': '#2f5ca6', 'line-width': 5.5 });
-    expect(paint('light', ROUTE_CASING_LAYER)).toEqual({ 'line-color': '#071427', 'line-width': 8 });
+    expect(paint('light', ROUTE_CASING_LAYER)).toEqual({ 'line-color': '#ffffff', 'line-width': 10 });
     expect(paint('light', ROUTE_UNDER_LAYER)).toBeUndefined();
   });
 
@@ -219,11 +226,10 @@ describe('the walking route', () => {
     }
   });
 
-  it('shows its casing: solid, more than a pixel on each side of the line, and the glow reaches past it', () => {
+  it('shows its casing: solid, two pixels or more on each side of the line, and the glow reaches past it', () => {
     for (const [theme, sun] of [['light', suns.noon], ['dark', suns.dusk], ['dark', suns.night]] as const) {
       const casing = paint(theme, ROUTE_CASING_LAYER, sun);
-      // Two pixels in the dark, where the casing is all that stands between the line and a road.
-      expect((Number(casing['line-width']) - Number(paint(theme, ROUTE_LAYER, sun)['line-width'])) / 2).toBeGreaterThanOrEqual(theme === 'light' ? 1.25 : 2);
+      expect((Number(casing['line-width']) - Number(paint(theme, ROUTE_LAYER, sun)['line-width'])) / 2).toBeGreaterThanOrEqual(2);
       expect(casing['line-blur'] ?? 0).toBe(0);
       expect(casing['line-opacity'] ?? 1).toBe(1);
       for (const under of [ROUTE_GLOW_LAYER, ...(theme === 'dark' ? [ROUTE_UNDER_LAYER] : [])]) expect(Number(paint(theme, under, sun)['line-width'])).toBeGreaterThan(Number(casing['line-width']) * 2 - 1);

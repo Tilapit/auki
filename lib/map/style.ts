@@ -42,7 +42,7 @@ export interface MapPalette {
   /** What a name on land stands on, over whatever runs under it. */
   labelHalo: string;
   waterLabel: string;
-  /** The walking route, and the dark casing under it: what the line is told apart by on the dark map's light roads (DESIGN-LOG.md 1 Dec 2026). */
+  /** The walking route, and the casing under it: white by day, and in the dark a dark one, which the line is told apart by on the dark map's light roads (DESIGN-LOG.md 1 Dec 2026). */
   route: string;
   routeCasing: string;
   /** The line's own inner glow, under the casing: in the dark theme alone. */
@@ -71,7 +71,7 @@ export const DAY: MapPalette = {
   labelHalo: '#ffffff',
   waterLabel: '#244c80',
   route: '#2f5ca6',
-  routeCasing: '#071427',
+  routeCasing: '#ffffff',
   routeGlow: '#2f5ca6',
 };
 
@@ -178,8 +178,8 @@ export const AREA_ICON = 'pharmacy-';
 
 /**
  * The walking route to the selected pharmacy (PLAN.md section 5): one source with one line,
- * drawn on top of itself: its glow, a dark casing, the line. By day cobalt, in the dark sky blue
- * with an inner glow of its own.
+ * drawn on top of itself: its glow, its casing, the line. By day cobalt on white, in the dark sky
+ * blue in a dark casing, with an inner glow of its own.
  */
 export const ROUTE_SOURCE = 'route';
 export const ROUTE_LAYER = 'route';
@@ -363,13 +363,13 @@ export function buildStyle(options: StyleOptions): StyleSpecification {
           } satisfies LayerSpecification,
         ]
       : []),
-    // Dark and solid, as Apple Maps has it: the line is 3:1 against its casing where it isn't against the road.
+    // Solid: by day white, as it was; in the dark dark, as Apple Maps has it. The line is 3:1 against its casing, where it isn't against the road.
     {
       id: ROUTE_CASING_LAYER,
       type: 'line',
       source: ROUTE_SOURCE,
       layout: { 'line-cap': 'round', 'line-join': 'round' },
-      paint: { 'line-color': c.routeCasing, 'line-width': light ? 8 : 9 },
+      paint: { 'line-color': c.routeCasing, 'line-width': light ? 10 : 9 },
     },
     {
       id: ROUTE_LAYER,
