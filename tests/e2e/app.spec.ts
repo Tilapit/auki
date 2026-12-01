@@ -1,4 +1,6 @@
 import { expect, test } from './fixtures';
+import { kamppi } from '@/lib/fixtures/tiles';
+import { hasWebGL, locateButton, settle, start, world } from './helpers';
 
 /**
  * Behaviour that isn't a screenshot or a flow: language routing, the sky picked before first
@@ -122,12 +124,118 @@ test.describe('on a phone the scene reaches the edges of the screen', () => {
     expect(at.overscroll).toBe('none');
   });
 
-  test('a map view: the map’s ground at the top, the sheet’s colour behind the page, and theme-color as it was', async ({ page }) => {
-    await page.goto('/fi/dev/states/helsinki-peek?theme=light');
+  // Found and read in one step: a map that is giving way to the next view's has no colour a moment later.
+  const groundOf = (page: import('@playwright/test').Page) =>
+    page.evaluate(() => {
+      const map = document.querySelector('[data-map]');
+      return map ? getComputedStyle(map).backgroundColor : '';
+    });
+
+  for (const theme of ['light', 'dark'] as const) {
+    test(`a map view, ${theme}: the map’s ground at the top and as theme-color, the sheet’s colour behind the page`, async ({ page }) => {
+      await page.emulateMedia({ colorScheme: theme });
+      await page.goto('/fi/dev/states/helsinki-peek');
+      await expect(page.locator('[data-map="ready"]')).toBeVisible();
+      const ground = await groundOf(page);
+      const at = await edges(page);
+      expect(at.top).toEqual([ground]);
+      expect(at.body).toBe(at.sheet);
+      expect(at.overscroll).toBe('none');
+      // Where the browser goes by theme-color: the map's ground too, whichever of the two it reads.
+      await expect.poll(async () => (await edges(page)).themes).toEqual([ground, ground]);
+    });
+  }
+
+  // Janne, 1 Dec 2026: the strip stayed the night's colour over the lighter map. Safari takes the colour of the pinned
+  // element when it first sees it and keeps it, whatever the element turns into (iOS 27.2): a new ground is a new element.
+  test('a map whose ground changes has a new element at its edge, and the theme-color of the new ground', async ({ page }) => {
+    await page.emulateMedia({ colorScheme: 'dark' });
+    await page.addInitScript(() => {
+      // Every element that has lain at the upper edge, with the colour it had when it came.
+      const seen: string[] = [];
+      Object.assign(window, { edgesSeen: seen });
+      const marked = new WeakSet<Element>();
+      const look = () => {
+        for (const element of document.querySelectorAll<HTMLElement>('[data-map] > span')) {
+          const style = getComputedStyle(element);
+          if (style.position !== 'fixed' || marked.has(element)) continue;
+          marked.add(element);
+          seen.push(style.backgroundColor);
+        }
+      };
+      new MutationObserver(look).observe(document, { childList: true, subtree: true });
+    });
+    await page.goto('/fi/dev/map/riga-dusk');
+    test.skip(!(await hasWebGL(page)), 'this browser draws no map here');
+    await expect(page.locator('[data-map][data-basemap="live"]')).toBeVisible();
+    // Dusk's ground, which is not the dark theme's own: that one is the night's.
+    await expect.poll(() => groundOf(page)).toBe('rgb(60, 85, 124)');
+    const seen = () => page.evaluate(() => (window as unknown as { edgesSeen: string[] }).edgesSeen);
+    await expect.poll(async () => (await seen()).at(-1)).toBe('rgb(60, 85, 124)');
+    await expect.poll(async () => (await edges(page)).themes).toEqual(['rgb(60, 85, 124)', 'rgb(60, 85, 124)']);
+    expect((await edges(page)).top).toEqual(['rgb(60, 85, 124)']);
+
+    // And the phone changes its theme with the map open.
+    await page.emulateMedia({ colorScheme: 'light' });
+    await expect.poll(() => groundOf(page)).toBe('rgb(238, 242, 246)');
+    await expect.poll(async () => (await seen()).at(-1)).toBe('rgb(238, 242, 246)');
+    await expect.poll(async () => (await edges(page)).themes).toEqual(['rgb(238, 242, 246)', 'rgb(238, 242, 246)']);
+  });
+
+  // The counter card is light in either theme and covers the screen: it is what the strip lies over.
+  test('a dialog that covers the screen: its own ground at the top while it is open, and the map’s again after', async ({ page }) => {
+    await page.emulateMedia({ colorScheme: 'dark' });
+    await page.goto('/fi/dev/states/medicine-fi');
+    const dialog = page.locator('dialog[open]');
+    await expect(dialog).toBeVisible();
+    const ground = await dialog.evaluate((element) => getComputedStyle(element).backgroundColor);
+    const map = await groundOf(page);
+    expect(ground).not.toBe(map);
+    await expect.poll(async () => (await edges(page)).themes).toEqual([ground, ground]);
+    expect((await edges(page)).top).toEqual([map, ground]);
+    await page.keyboard.press('Escape');
+    await expect(dialog).toHaveCount(0);
+    await expect.poll(async () => (await edges(page)).themes).toEqual([map, map]);
+    expect((await edges(page)).top).toEqual([map]);
+
+    await page.goto('/fi/dev/states/counter');
+    await expect(dialog).toBeVisible();
+    await expect.poll(async () => (await edges(page)).themes).toEqual(['rgb(255, 255, 255)', 'rgb(255, 255, 255)']);
+    expect((await edges(page)).top).toContain('rgb(255, 255, 255)');
+  });
+
+  test('the way through: the sky’s colour, the map’s once the results are there, the sky’s again over the place search, and the map’s again', async ({ page }) => {
+    await start(page, world(kamppi));
+    // The list is what the results have and the searching view before them has not.
+    const list = page.locator('ol > li').first();
+    await expect(list).toBeAttached();
+    const themes = async () => (await edges(page)).themes;
+    const ground = await groundOf(page);
+    expect(ground).toMatch(/^rgb\(/);
+    await expect.poll(themes).toEqual([ground, ground]);
+    await page.locator('header button').first().click();
+    await settle(page);
+    const { sky } = await edges(page);
+    expect(sky).not.toBe(ground);
+    await expect.poll(themes).toEqual([sky, sky]);
+    expect((await edges(page)).top).toEqual([sky]);
+    // Back is the first window, whose scene takes over from the search's; and from there the results again.
+    await page.getByRole('link', { name: 'Takaisin', exact: true }).click();
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Löydä lähin auki oleva apteekki');
+    await expect.poll(themes).toEqual([sky, sky]);
+    await locateButton(page).click();
+    await settle(page);
+    await expect(list).toBeAttached();
+    await expect.poll(themes).toEqual([ground, ground]);
+    await expect.poll(async () => (await edges(page)).top).toEqual([ground]);
+  });
+
+  test('on a desktop nothing is pinned and theme-color is the page’s own', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto('/fi/dev/states/helsinki?theme=light');
     await expect(page.locator('[data-map="ready"]')).toBeVisible();
     const at = await edges(page);
-    expect(at.top).toEqual([await page.locator('[data-map]').evaluate((element) => getComputedStyle(element).backgroundColor)]);
-    expect(at.body).toBe(at.sheet);
-    expect(at.overscroll).toBe('none');
+    expect(at.top).toEqual([]);
+    expect(at.themes).toEqual(['rgb(244, 248, 252)', 'rgb(7, 20, 39)']);
   });
 });

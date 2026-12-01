@@ -23,6 +23,7 @@ import { Icon } from './Icon';
 import { MapMarker, YouDot, YouHalo } from './MapMarker';
 import { drawSign, SIGN_TOKENS, SIGNS, type SignColours } from './mapSigns';
 import { ExternalLink } from './NewTab';
+import { TopEdge } from './TopEdge';
 import styles from './MapView.module.css';
 
 interface Props {
@@ -756,15 +757,16 @@ export function MapView({ scene, needsStreet, selectedId, nearestOpenId, onSelec
   };
   const live = mode === 'live';
   // The labels on the markers stand on the map's own ground colour, which at dusk is not the theme's.
-  const ground = live ? ({ '--map-land': paletteFor(theme, sun?.altitude).land } as CSSProperties) : undefined;
+  const land = live ? paletteFor(theme, sun?.altitude).land : undefined;
+  const ground = land ? ({ '--map-land': land } as CSSProperties) : undefined;
 
   return (
     <div ref={root} className={styles.map} data-map="pending" data-basemap={mode} data-reveal={reveal || undefined} style={ground} onFocus={(event) => focusIntoView(event.target)}>
       <span ref={padProbe} aria-hidden="true" className={styles.padProbe} />
       <span ref={themeProbe} aria-hidden="true" className={styles.themeProbe} />
       <span ref={colourProbe} aria-hidden="true" className={styles.colourProbe} />
-      {/* Phone: the map's ground colour at the screen's upper edge, for the strip behind the status bar (see DuskScene). */}
-      <span aria-hidden="true" className={styles.edge8} />
+      {/* Phone: the strip behind the status bar, in the ground's colour: the palette's, which follows the sun, or the theme's own. */}
+      <TopEdge key={land ?? 'theme'} />
       {basemap && <div ref={base} className={styles.base} />}
 
       <div
