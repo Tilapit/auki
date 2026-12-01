@@ -5,6 +5,7 @@ import { useI18n } from '@/lib/i18n/context';
 import { TOPICS, type Answers, type SendResult, type Summary, type Topic } from '@/lib/reports';
 import { Row } from './Actions';
 import { Button, IconButton } from './Button';
+import { TopEdge } from './TopEdge';
 import { cx } from './cx';
 import styles from './ReportDialog.module.css';
 
@@ -176,6 +177,7 @@ export function ReportDialog({ name, open, onClose, onSend, onSkip, initialAnswe
 
   return (
     <dialog ref={ref} className={styles.dialog} aria-labelledby={`${id}-h`} data-report-dialog onClose={close}>
+      {open && <TopEdge />}
       <div className={styles.bar}>
         <div className={styles.heading}>
           <h2 id={`${id}-h`} tabIndex={-1} data-dialog-focus className={styles.title}>

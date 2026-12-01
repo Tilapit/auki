@@ -1,0 +1,22 @@
+/*
+ * Phone: what lies at the top of the screen reaches its upper edge, and the strip behind the
+ * status bar is the browser's to colour. Safari takes the colour of what lies fixed at that
+ * edge, from 6 px up (measured in the iOS 27.2 Simulator), so 8 px of the parent's own ground
+ * lie there: on the page they can't be seen, and the strip and the page read as one.
+ */
+.edge {
+  position: fixed;
+  top: 0;
+  right: 0;
+  left: 0;
+  z-index: 3;
+  height: 8px;
+  background: inherit;
+  pointer-events: none;
+}
+
+@media (min-width: 900px) {
+  .edge {
+    display: none;
+  }
+}

@@ -10,6 +10,7 @@ import { Button, IconButton } from './Button';
 import { cx } from './cx';
 import { Icon } from './Icon';
 import { NEW_TAB, NewTabNote } from './NewTab';
+import { TopEdge } from './TopEdge';
 import styles from './MedicineDialog.module.css';
 
 /**
@@ -95,6 +96,7 @@ export function MedicineDialog({ provider, pharmacy, open, onClose, initialValue
 
   return (
     <dialog ref={ref} className={styles.dialog} aria-labelledby={`${id}-h`} onClose={close}>
+      {shown && <TopEdge />}
       <div className={styles.bar}>
         <h2 id={`${id}-h`} tabIndex={-1} data-dialog-focus className={styles.title}>
           {t.medicine.title}
