@@ -2,6 +2,7 @@
 
 import { useEffect, type CSSProperties, type ReactNode } from 'react';
 import { computeSky, skyAt, type SkyAt } from '@/lib/sky';
+import { claimThemeColour } from '@/lib/themeColour';
 import { cx } from './cx';
 import { LanguageSwitch } from './LanguageSwitch';
 import { SiteFooter } from './SiteFooter';
@@ -39,10 +40,7 @@ export function DuskScene({ left, skyline = 'tall', actions, sky, children }: Pr
     const now = sky ? skyAt(sky) : computeSky(Date.now(), Intl.DateTimeFormat().resolvedOptions().timeZone);
     if (!sky) for (const [name, value] of Object.entries(now.vars)) document.documentElement.style.setProperty(name, value);
     // The browser's own colour is the sky's upper one while the scene shows, and what it was after.
-    const metas = [...document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]')];
-    const before = metas.map((meta) => meta.content);
-    for (const meta of metas) meta.content = now.vars['--sky-1'];
-    return () => metas.forEach((meta, index) => (meta.content = before[index]));
+    return claimThemeColour(now.vars['--sky-1']);
   }, [sky]);
 
   return (

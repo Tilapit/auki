@@ -151,6 +151,10 @@ For the pull request "A doctor can email the prescription here", from the dev se
 
 For the pull request "The map's colours", in Chromium on a Mac, on OpenFreeMap's tiles: before, after and the iOS app's map (Apple's, in the iPhone 17 Simulator) at the same place, in the dark (`places-dark-1.jpg`, `places-dark-2.jpg`) and in the light (`places-light-1.jpg`, `places-light-2.jpg`). Helsinki and Riga are `/dev/map` on the fixture pharmacies; Stockholm and Suomenlinna the live app on the published tiles, with the walking times left out. The zooms are each app's own, not the same to the decimal. From afar, close up and at dusk, before and after, in the dark (`zooms.jpg`); the desktop (`desktop.jpg`).
 
+## The strip behind the status bar, 1 Dec 2026 (`status-strip/`)
+
+For the pull request "The strip behind the status bar follows the map", in Safari in the iOS 27.2 Simulator (iPhone 18 Pro), the top 620 of 2622 px (`safari.jpg`): the live app's own way from the first window in the dark theme by day, before and after, on the published tiles in Barcelona with the walking times replayed; `/dev/map` at night in the dark; the same Barcelona map after the phone changed to light with it open; and the counter card and the medicine dialog in the dark theme, before and after, from `/dev/states`.
+
 ## The route's casing, 1 Dec 2026 (`route-casing/`)
 
 For the pull request "The walking route has a dark casing", in Chromium on a Mac, on OpenFreeMap's tiles in Barcelona's Eixample, before and after, at night, at dusk (which is also the dark theme's day) and in light: the app itself on production builds, with the published pharmacy tiles and openrouteservice's walking answers of 1 Dec 2026 replayed, at desktop size (`app-desktop.jpg`, where a pharmacist's name is left out of the pharmacy's) and on a phone (`app-phone.jpg`); and the map style alone with the same 412 m route at zooms 15.3 and 16.4 (`grid.jpg`).

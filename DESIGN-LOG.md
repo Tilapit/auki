@@ -1458,6 +1458,16 @@ Entry format:
 - Why: the map is read in the street at a glance, and the web and the app should look like the same product.
 - Status: done, waiting for Janne's eye on the phone
 
+## 2026-12-01: The strip behind the status bar follows what is at the top of the screen
+- Where: `components/TopEdge.tsx`, `lib/themeColour.ts`; `MapView`, `CounterCard`, `MedicineDialog`, `ReportDialog`, `DuskScene`; PLAN.md section 5; `tests/e2e/app.spec.ts`. Figures in `design/status-strip/`
+- Change: Janne's brief of 1 Dec 2026, from his phone: the strip stayed the night's colour over the lighter map.
+  - The cause, measured in the iOS 27.2 Simulator's Safari: the element pinned to the top edge did change its colour, but Safari takes the colour when it first sees the element and keeps it. The map starts on the theme's own ground, which in the dark is the night's, and takes the sun's a moment later: so by day and at dusk the strip was `#283A56` over a map of `#3C557C`. Test pages: a new background, a new height and a new `theme-color` did nothing; a new element did. Now every ground has its own element (a React key).
+  - `theme-color` is the same colour while a map view is on a phone's screen (it was the page's, `#071427` in the dark), for the browsers that go by it: Safari before iOS 26, Chrome on Android. Safari 27.2 does not read it, so it alone would not have fixed the phone.
+  - The dialogs that cover a phone's screen are the top of the screen while they are open. Their strip was the map's: dark over the counter card, which is white in either theme. They pin their own colour the same way, and the map's comes back when they close.
+- Not changed: the first window and the place search (already the sky's colour), the strip behind Safari's own bar, anything from 900 px up.
+- Why: one picture from edge to edge, at every sun.
+- Status: done in the Simulator; waiting for Janne's eye on the phone
+
 ## 2026-12-01: The walking route has a dark casing
 - Where: `lib/map/style.ts` (`route-casing`, `routeCasing` in each palette), PLAN.md section 5 and section 6's map table, `tests/unit/mapStyle.test.ts`. Figures in `design/route-casing/`
 - Change: Janne's brief of 1 Dec 2026: on the new, lighter roads the route stood out too little in the dark (1.1:1 to 1.5:1, the 30 Nov entry's own numbers). It keeps its colour and its glow, and has a casing in `#071427` under the line, the colour of the dark theme's marker rings: 9 px in the dark, 8 px by day.

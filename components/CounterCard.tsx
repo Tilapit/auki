@@ -4,6 +4,7 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { useI18n } from '@/lib/i18n/context';
 import type { CardPhrases, CardVariant } from '@/lib/types';
 import { IconButton } from './Button';
+import { TopEdge } from './TopEdge';
 import { cx } from './cx';
 import styles from './CounterCard.module.css';
 
@@ -86,6 +87,7 @@ export function CounterCard({ card, open, onClose, initialVariant, fixedAwake }:
 
   return (
     <dialog ref={ref} className={styles.dialog} aria-labelledby={`${id}-h`} data-theme="light" onClose={onClose}>
+      {open && <TopEdge />}
       <div className={styles.bar}>
         <h2 id={`${id}-h`} tabIndex={-1} data-dialog-focus className={styles.title}>
           {t.counter.title}
