@@ -141,7 +141,7 @@ Visual reference: the canvas, board exports in `design/png/` and the source file
 - **The first view:** the position in the middle of what the bar and the sheet leave free, wide enough for the nearest five, and closer when the pharmacy in the card is only a block away, so that its marker and the dot stand apart.
 - **You are here:** cobalt dot, white ring, and a halo as wide as the accuracy the device reports. It follows the user while the page is visible (section 7.1, step 11).
 - **When the map can't be drawn** (no WebGL, or the map tiles don't arrive): the markers, the dot and the edge chips stay, on the plain ground colour, and one line says the map didn't load. The list never depended on it.
-- **Route:** the walking route to the selected pharmacy, cobalt on a white casing by day, sky blue in the dark, each on a soft, wider glow of its own colour. It is a layer of the map, over the streets and the roofs and under every name and marker, and it runs from the dot to the marker.
+- **Route:** the walking route to the selected pharmacy, cobalt on a white casing by day, sky blue in a dark casing in the dark, as Apple Maps has it, each on a soft, wider glow of its own colour. The line is 3:1 or more against its casing. What sets it off from the roads is, in the dark, the casing, 3:1 or more against every one; by day the line itself against the streets' surfaces, and the white against their dark edges. It is a layer of the map, over the streets and the roofs and under every name and marker, and it runs from the dot to the marker.
   - Unasked, it leads to the card's pharmacy while that one is open and a walk reaches it in time: the line is the card's "Reitti" on the map. A pharmacy selected from the list or the map gets its own line, open or not.
   - Only for the list's ten, within 3 km, and only when walking times came: without them the app says "linnuntietä" and draws no walk. Only where MapLibre is drawing.
   - One request per pharmacy and position (section 7.1, step 7). A line that doesn't come is simply not there: the route hand-off in the sheet never depended on it.
@@ -360,7 +360,7 @@ Map style (MapLibre, custom; values from the canvas). The look comes from our ow
 | Minor roads / casing | `#FFFFFF` / `#62748F`, 4.2 px | `#97A7C2`, 3.8 px | `#8193B1`, 3.8 px |
 | Paths | `#62748F`, 1.3 px | `#97A7C2`, 1.2 px | `#8193B1`, 1.2 px |
 | Street labels / halo | `#3D4C63` / `#FFFFFF` | `#F4F7FB` / `#263B5C` | `#EAF0F8` / `#1A2840` |
-| Route (M5) | `#2F5CA6` 5.5 px on a white 10 px casing, on a 28 px glow (blur 18, 34 %) | `#8BBAEC` 5 px with a blurred 14 px glow, on a 30 px glow (blur 20, 42 %) | the same |
+| Route (M5) | `#2F5CA6` 5.5 px on a white 10 px casing, on a 28 px glow (blur 18, 34 %) | `#8BBAEC` 5 px in a `#071427` 9 px casing, with a blurred 18 px glow, on a 34 px glow (blur 20, 42 %) | the same |
 
 Markers, made stronger in M4 (provisional, `DESIGN-LOG.md`): every marker stands on a 2 px ring in white (dark: `#071427`), which keeps streets and roofs from running into it. Open capsule 30 px tall, `#0D6E4F` with white cross and text (dark: `#3DDBA0` with `#03241A`; since 28 Nov 2026 only the nearest open one glows, with a halo in both themes); closing soon `#F2B544` with `#3D2A00`; closed disc 25 px, white with a `#93A1B5` ring and a `#6B7990` outline cross (dark: `#132C52`, `#5A7096`, `#7487A5`). You-are-here `#2F5CA6` (dark `#5B8DEF`), white ring, halo at 14 % and at least 64 px wide, under every marker.
 

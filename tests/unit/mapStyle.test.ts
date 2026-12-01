@@ -2,7 +2,7 @@ import { validateStyleMin } from '@maplibre/maplibre-gl-style-spec';
 import { describe, expect, it } from 'vitest';
 import { MONDAY_EVENING, kamppi } from '@/lib/fixtures/tiles';
 import { areaLayer } from '@/lib/map/area';
-import { AREA_LAYER, AREA_SOURCE, ROUTE_GLOW_LAYER, buildStyle, DAY, DUSK, lightFor, NIGHT, NO_ROUTE, nightShare, paletteFor, RISE_FROM, RISE_UNTIL, ROUTE_LAYER, ROUTE_SOURCE, ROUTE_UNDER_LAYER, routeData, styleChanges, styleKey, type MapTheme } from '@/lib/map/style';
+import { AREA_LAYER, AREA_SOURCE, ROUTE_GLOW_LAYER, buildStyle, DAY, DUSK, lightFor, NIGHT, NO_ROUTE, nightShare, paletteFor, RISE_FROM, RISE_UNTIL, ROUTE_CASING_LAYER, ROUTE_LAYER, ROUTE_SOURCE, ROUTE_UNDER_LAYER, routeData, styleChanges, styleKey, type MapTheme } from '@/lib/map/style';
 
 const themes: MapTheme[] = ['light', 'dark'];
 const suns = { noon: { altitude: 10.4, azimuth: 178.65 }, dusk: { altitude: -3.5, azimuth: 236 }, night: { altitude: -35, azimuth: 295 } };
@@ -106,6 +106,26 @@ describe.each([['day', paletteFor('light')], ...[-4, -5, -6, -7, -8].map((altitu
     for (const road of [c.majorCasing ?? c.major, c.minorCasing ?? c.minor, c.path]) for (const ground of [c.land, c.park, c.water]) expect(contrast(road, ground), `${road} on ${ground}`).toBeGreaterThanOrEqual(3);
   });
 
+  // Janne's briefs of 1 Dec 2026: the route against the road at 3:1 or more, in a dark casing in the dark and on the white
+  // one by day. In the dark the line alone is 1.1:1 to 1.5:1 against a road, and it keeps its colour: its casing is what
+  // stands between the two. By day the line itself is told from every street, and its casing from the streets' dark edges.
+  it('the walking route is 3:1 against every road, and against the ground', () => {
+    expect(c.routeCasing).toBe(name === 'day' ? '#ffffff' : '#071427');
+    // The line in its own colour, against the casing around it, in both themes.
+    expect(contrast(c.route, c.routeCasing)).toBeGreaterThanOrEqual(3);
+    if (name === 'day') {
+      // By day the line against the streets' surfaces, and the white against their dark edges and the paths. A railway is 2.9:1, as it was.
+      for (const road of [c.major, c.minor]) expect(contrast(c.route, road), `the line on ${road}`).toBeGreaterThanOrEqual(3);
+      for (const edge of [c.majorCasing, c.minorCasing, c.path].filter((edge) => edge !== undefined)) expect(contrast(c.routeCasing, edge), `the casing on ${edge}`).toBeGreaterThanOrEqual(3);
+    } else {
+      // In the dark its outer edge, the casing, against whatever line of the map it lies on or runs beside.
+      const roads = [c.major, c.minor, c.path, c.rail, c.majorCasing, c.minorCasing].filter((road) => road !== undefined);
+      for (const road of roads) expect(contrast(c.routeCasing, road), `the casing on ${road}`).toBeGreaterThanOrEqual(3);
+    }
+    // Off the roads, over parks, water and roofs, the line or the casing.
+    for (const ground of [c.land, c.park, c.water, c.building, c.building3d]) expect(Math.max(contrast(c.route, ground), contrast(c.routeCasing, ground)), `the route on ${ground}`).toBeGreaterThanOrEqual(3);
+  });
+
   it('the edges of water and of buildings are 3:1 against the land', () => {
     for (const ground of [c.land, c.water]) expect(contrast(c.shore, ground)).toBeGreaterThanOrEqual(3);
     expect(contrast(c.buildingEdge, c.land)).toBeGreaterThanOrEqual(3);
@@ -193,14 +213,26 @@ describe('the walking route', () => {
 
   it('is cobalt on a white casing by day', () => {
     expect(paint('light', ROUTE_LAYER)).toEqual({ 'line-color': '#2f5ca6', 'line-width': 5.5 });
-    expect(paint('light', ROUTE_UNDER_LAYER)).toMatchObject({ 'line-color': '#ffffff', 'line-width': 10, 'line-blur': 0 });
+    expect(paint('light', ROUTE_CASING_LAYER)).toEqual({ 'line-color': '#ffffff', 'line-width': 10 });
+    expect(paint('light', ROUTE_UNDER_LAYER)).toBeUndefined();
   });
 
-  it('is sky blue on its own blurred glow in the dark, at dusk and at night alike', () => {
+  it('is sky blue in a dark casing, on its own blurred glow, in the dark: at dusk and at night alike', () => {
     for (const sun of [suns.dusk, suns.night]) {
       expect(paint('dark', ROUTE_LAYER, sun)).toEqual({ 'line-color': '#8bbaec', 'line-width': 5 });
-      expect(paint('dark', ROUTE_UNDER_LAYER, sun)).toMatchObject({ 'line-color': '#8bbaec', 'line-width': 14 });
+      expect(paint('dark', ROUTE_CASING_LAYER, sun)).toEqual({ 'line-color': '#071427', 'line-width': 9 });
+      expect(paint('dark', ROUTE_UNDER_LAYER, sun)).toMatchObject({ 'line-color': '#8bbaec', 'line-width': 18 });
       expect(Number(paint('dark', ROUTE_UNDER_LAYER, sun)['line-blur'])).toBeGreaterThan(0);
+    }
+  });
+
+  it('shows its casing: solid, two pixels or more on each side of the line, and the glow reaches past it', () => {
+    for (const [theme, sun] of [['light', suns.noon], ['dark', suns.dusk], ['dark', suns.night]] as const) {
+      const casing = paint(theme, ROUTE_CASING_LAYER, sun);
+      expect((Number(casing['line-width']) - Number(paint(theme, ROUTE_LAYER, sun)['line-width'])) / 2).toBeGreaterThanOrEqual(2);
+      expect(casing['line-blur'] ?? 0).toBe(0);
+      expect(casing['line-opacity'] ?? 1).toBe(1);
+      for (const under of [ROUTE_GLOW_LAYER, ...(theme === 'dark' ? [ROUTE_UNDER_LAYER] : [])]) expect(Number(paint(theme, under, sun)['line-width'])).toBeGreaterThan(Number(casing['line-width']) * 2 - 1);
     }
   });
 
@@ -210,7 +242,7 @@ describe('the walking route', () => {
     for (const sun of [suns.dusk, suns.night]) expect(glow('dark', sun)).toMatchObject({ 'line-color': '#8bbaec' });
     for (const [theme, sun] of [['light', suns.noon], ['dark', suns.dusk], ['dark', suns.night]] as const) {
       const wide = glow(theme, sun);
-      expect(Number(wide['line-width'])).toBeGreaterThan(Number(paint(theme, ROUTE_UNDER_LAYER, sun)['line-width']));
+      for (const inner of [ROUTE_CASING_LAYER, ...(theme === 'dark' ? [ROUTE_UNDER_LAYER] : [])]) expect(Number(wide['line-width'])).toBeGreaterThan(Number(paint(theme, inner, sun)['line-width']));
       expect(Number(wide['line-blur'])).toBeGreaterThan(Number(wide['line-width']) / 2);
       expect(Number(wide['line-opacity'])).toBeLessThan(0.5);
       // Blur on a line is the route's alone: no other line of the map is drawn soft.
@@ -220,12 +252,14 @@ describe('the walking route', () => {
   });
 
   it('lies over the streets and the buildings, under every name and every pharmacy', () => {
-    const ids = buildStyle({ theme: 'light', locale: 'fi', sun: suns.noon }).layers.map((layer) => layer.id);
-    const at = (id: string) => ids.indexOf(id);
-    expect(at(ROUTE_UNDER_LAYER)).toBe(at(ROUTE_LAYER) - 1);
-    expect(at(ROUTE_GLOW_LAYER)).toBe(at(ROUTE_UNDER_LAYER) - 1);
-    expect(at(ROUTE_UNDER_LAYER)).toBeGreaterThan(at('building-3d'));
-    for (const above of ['water-name', 'street-name', 'place-name', 'city-name', AREA_LAYER]) expect(at(ROUTE_LAYER)).toBeLessThan(at(above));
+    for (const [theme, route] of [['light', [ROUTE_GLOW_LAYER, ROUTE_CASING_LAYER, ROUTE_LAYER]], ['dark', [ROUTE_GLOW_LAYER, ROUTE_UNDER_LAYER, ROUTE_CASING_LAYER, ROUTE_LAYER]]] as const) {
+      const ids = buildStyle({ theme, locale: 'fi', sun: suns.noon }).layers.map((layer) => layer.id);
+      const at = (id: string) => ids.indexOf(id);
+      expect(ids.filter((id) => id.startsWith('route'))).toEqual(route);
+      expect(ids.slice(at(ROUTE_GLOW_LAYER), at(ROUTE_LAYER) + 1)).toEqual(route);
+      expect(at(ROUTE_GLOW_LAYER)).toBeGreaterThan(at('building-3d'));
+      for (const above of ['water-name', 'street-name', 'place-name', 'city-name', AREA_LAYER]) expect(at(ROUTE_LAYER)).toBeLessThan(at(above));
+    }
   });
 
   it('has a source of its own, empty until a line is given', () => {

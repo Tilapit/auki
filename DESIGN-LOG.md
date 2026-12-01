@@ -1467,3 +1467,21 @@ Entry format:
 - Not changed: the first window and the place search (already the sky's colour), the strip behind Safari's own bar, anything from 900 px up.
 - Why: one picture from edge to edge, at every sun.
 - Status: done in the Simulator; waiting for Janne's eye on the phone
+
+## 2026-12-01: The walking route has a dark casing in the dark theme
+- Where: `lib/map/style.ts` (`route-casing`, `routeCasing` in each palette), PLAN.md section 5 and section 6's map table, `tests/unit/mapStyle.test.ts`. Figures in `design/route-casing/`
+- Change: Janne's brief of 1 Dec 2026: on the new, lighter roads the route stood out too little in the dark (1.1:1 to 1.5:1, the 30 Nov entry's own numbers). It keeps its colour and its glow, and has a casing in `#071427` under the line, 9 px, the colour of the dark theme's marker rings. By day it stands on its white casing, 10 px, as it did.
+
+  | | line on casing | casing on major / minor roads | line alone on major / minor |
+  |---|---|---|---|
+  | Dark, night | 9.1:1 | 7.0 / 5.9 | 1.3 / 1.5 |
+  | Dark, dusk and day | 9.1:1 | 8.2 / 7.6 | 1.1 / 1.2 |
+  | Light, as it was | 6.6:1 | 1.6 / 1.0 (5.1 and 4.8 on the roads' own edges) | 4.2 / 6.6 |
+
+  - The unit test holds both casings, by colour and by width, and the line at 3:1 against its casing. In the dark the casing is 3:1 against every road, path, railway and road edge, on every step between dusk and night. By day the line is 3:1 against the streets' surfaces and the white against their edges and the paths; a railway is 2.9:1 there, as it was. Off the roads, the line or the casing is 3:1 against land, parks, water and roofs.
+  - In the dark both glows are wider by the casing's two pixels on each side (30 to 34 px, 14 to 18 px), so they reach as far past it as they did past the bare line. Seen as drawn at zoom 16.4, the strongest contrast within 4 px of the line's edge went from 1.8 to 2.3 up to 9.1.
+- **By day a dark casing was tried first**, 8 px in the same colour in place of the white, because the brief asked for it in both themes. It made the route heavier, and the line and its casing read as one darker line (2.8:1 between the two). Janne's decision, the same day: the white casing by day, as before, and the dark one in the dark. Rendered in Chromium at zooms 15.3 and 16.4, the light map with the route is the same as `main`'s in every pixel.
+- The casing is `#071427` and not the app's navy `#0B1B31`: with the navy the route on the raised buildings was 2.98:1 halfway from dusk to night.
+- Not changed: the route in the iOS app, which draws its own (no casing in the dark, white by day).
+- Why: the route is the answer's way there. It has to be found at a glance among streets that are now lines of their own.
+- Status: the casings decided by Janne; the dark one waiting for Janne's eye on the phone
