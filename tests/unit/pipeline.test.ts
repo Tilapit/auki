@@ -9,10 +9,10 @@ import { check, statsOf } from '@/pipeline/check';
 import { BORDER_CELLS, EXTENT, countryAt, coverageOf, gridExtent } from '@/pipeline/coverage';
 import { COUNTRIES, COUNTRY_CODES, countryByCode } from '@/pipeline/countries';
 import type { Country } from '@/pipeline/countries';
-import { INSTANCES, buildQuery, fetchCountry, readAnswer, userAgent } from '@/pipeline/fetch';
+import { INSTANCES, OSM_BASE_MAX_AGE_SECONDS, behind, buildQuery, fetchCountry, readAnswer, span, userAgent } from '@/pipeline/fetch';
 import type { FetchDeps } from '@/pipeline/fetch';
 import { email, insideGrid, normalize, phone, website } from '@/pipeline/normalize';
-import { GIVE_UP_AFTER_FAILURES, needsRetry, previousRun, processCountry, readArguments, refreshCountries } from '@/pipeline/run';
+import { GIVE_UP_AFTER_FAILURES, needsRetry, previousRun, processCountry, readArguments, refreshCountries, report } from '@/pipeline/run';
 import type { Previous } from '@/pipeline/run';
 import { buildSite, countryPath, decodeCountry, encodeCountry } from '@/pipeline/write';
 import type { CountryData, CountryFile } from '@/pipeline/write';
@@ -100,6 +100,40 @@ describe('reading an answer', () => {
   it('fails on an answer that Overpass cut short', () => {
     expect(() => readAnswer(MALTA, { elements: [], remark: 'runtime error: Query timed out in "query" at line 3 after 600 seconds.' }, FETCHED, INSTANCES[0])).toThrow(/timed out/);
     expect(() => readAnswer(MALTA, {}, FETCHED, INSTANCES[0])).toThrow();
+  });
+
+  describe('the date of the instance\'s copy of OpenStreetMap', () => {
+    const malta = fixture('malta.json');
+    const BASE = Date.parse(malta.osm3s.timestamp_osm_base) / 1000;
+
+    it('takes an answer from a copy that is minutes old, and one up to a day old', () => {
+      // overpass-api.de on 23 Nov 2026: 81 to 172 seconds behind.
+      expect(behind(readAnswer(MALTA, malta, BASE + 81, INSTANCES[0]))).toBe(81);
+      expect(readAnswer(MALTA, malta, BASE + OSM_BASE_MAX_AGE_SECONDS, INSTANCES[0]).elements).toHaveLength(9);
+      // A clock a little ahead of ours is no reason to refuse.
+      expect(readAnswer(MALTA, malta, BASE - 30, INSTANCES[0]).elements).toHaveLength(9);
+    });
+
+    it('refuses an answer from a copy more than a day old, and says its date and its age', () => {
+      expect(() => readAnswer(MALTA, malta, BASE + OSM_BASE_MAX_AGE_SECONDS + 1, INSTANCES[1])).toThrow(/old copy of OpenStreetMap, from 2026-11-23T13:55:02Z, 24 h behind \(the limit is 24 h\)/);
+      // The kind of answer the second instance gave from 28 to 30 Nov 2026, from a copy of 15 Jul 2026 (138 days behind). The 77 days here are invented.
+      expect(() => readAnswer(MALTA, malta, BASE + 77 * 86400, INSTANCES[1])).toThrow(/from 2026-11-23T13:55:02Z, 77 days behind/);
+    });
+
+    it('refuses an answer that does not say its date, or says one that is no date', () => {
+      expect(() => readAnswer(MALTA, { elements: malta.elements }, FETCHED, INSTANCES[0])).toThrow(/does not say what date its data is from/);
+      expect(() => readAnswer(MALTA, { ...malta, osm3s: {} }, FETCHED, INSTANCES[0])).toThrow(/does not say/);
+      expect(() => readAnswer(MALTA, { ...malta, osm3s: { timestamp_osm_base: 'yesterday' } }, FETCHED, INSTANCES[0])).toThrow(/does not say/);
+    });
+
+    it('reports an answer that is both cut short and old as cut short', () => {
+      const answer = fixture('switzerland.json');
+      expect(() => readAnswer(SWISS, { ...answer, elements: answer.elements.slice(0, 5) }, FETCHED + 90 * 86400, INSTANCES[1])).toThrow(/CH-NE/);
+    });
+
+    it('writes a length of time the way a log line wants it', () => {
+      expect([0, 81, 172, 3600, 7200, 86400, 2 * 86400, 77 * 86400].map(span)).toEqual(['0 s', '81 s', '3 min', '60 min', '2 h', '24 h', '2 days', '77 days']);
+    });
   });
 });
 
@@ -197,6 +231,31 @@ describe('fetching a country', () => {
     expect(calls).toHaveLength(3);
   });
 
+  describe('an old copy of OpenStreetMap', () => {
+    /** The same answer from an old copy, as the second instance gave from 28 to 30 Nov 2026. The date is invented: 77 days before the fetch. */
+    const old: Reply = { status: 200, body: { ...fixture('malta.json'), osm3s: { timestamp_osm_base: '2026-09-07T03:12:00Z' } } };
+
+    it('from the second instance is no answer: the country is not fetched, and the reason names the server and the date', async () => {
+      const { deps, calls } = network({ [MAIN]: [{ status: 504, headers: { 'retry-after': '2' } }, { status: 504, headers: { 'retry-after': '2' } }], [FALLBACK]: [old] });
+      await expect(fetchCountry(MALTA, deps)).rejects.toThrow(/overpass-api\.de: HTTP 504; overpass-api\.de again: HTTP 504; overpass\.private\.coffee: Overpass: an old copy of OpenStreetMap, from 2026-09-07T03:12:00Z, 77 days behind/);
+      expect(calls).toHaveLength(3);
+    });
+
+    it('from the main instance sends the question to the second one, without waiting or asking again', async () => {
+      const { deps, calls, sleeps } = network({ [MAIN]: [old], [FALLBACK]: [ok] });
+      const extract = await fetchCountry(MALTA, deps);
+      expect(extract.instance).toBe(FALLBACK);
+      expect(calls.map((call) => call.url)).toEqual([MAIN, FALLBACK]);
+      expect(sleeps).toEqual([]);
+    });
+
+    it('from both is two requests and no data', async () => {
+      const { deps, calls } = network({ [MAIN]: [old], [FALLBACK]: [old] });
+      await expect(fetchCountry(MALTA, deps)).rejects.toThrow(/overpass-api\.de: Overpass: an old copy.*overpass\.private\.coffee: Overpass: an old copy/);
+      expect(calls).toHaveLength(2);
+    });
+  });
+
   it('does not wait for a slot that is more than five minutes away', async () => {
     const { deps, calls, sleeps } = network({ [MAIN]: [{ status: 429, headers: { 'retry-after': '900' } }], [FALLBACK]: [ok] });
     await fetchCountry(MALTA, deps);
@@ -219,7 +278,7 @@ describe('normalising', () => {
     const france = { code: 'FR', zone: 'Europe/Paris' };
     const at = (id: number, lat: number, lon: number) => ({ type: 'node' as const, id, lat, lon, tags: { amenity: 'pharmacy', name: `Pharmacie ${id}` } });
     // Paris; Saint-Denis on Réunion; Cayenne; Nouméa. And the eastern tip of Cyprus, which the grid holds.
-    const overseas = readAnswer(france, { elements: [at(1, 48.8566, 2.3522), at(2, -20.8789, 55.4481), at(3, 4.9372, -52.326), at(4, -22.2758, 166.458), at(5, 35.6, 34.58)] }, FETCHED, INSTANCES[0]);
+    const overseas = readAnswer(france, { osm3s: { timestamp_osm_base: '2026-11-23T13:55:02Z' }, elements: [at(1, 48.8566, 2.3522), at(2, -20.8789, 55.4481), at(3, 4.9372, -52.326), at(4, -22.2758, 166.458), at(5, 35.6, 34.58)] }, FETCHED, INSTANCES[0]);
     const result = normalize(overseas, france);
     expect(result.dropped).toEqual({ private: 0, duplicate: 0, noPosition: 0, outsideGrid: 3 });
     expect(result.pharmacies.map((pharmacy) => pharmacy.id)).toEqual(['n1', 'n5']);
@@ -327,7 +386,9 @@ describe('one country from answer to tile rows', () => {
   it('uses the holidays of the pharmacy state', () => {
     // 2 January 2027 is a holiday in Bern, not in Geneva. Both say "PH off".
     const fetched = Date.parse('2026-12-30T10:00:00Z') / 1000;
-    const { data } = processCountry(SWISS, readAnswer(SWISS, fixture('switzerland.json'), fetched, INSTANCES[0]));
+    // The sample as an instance would give it that day, from a copy two minutes old.
+    const answer = { ...fixture('switzerland.json'), osm3s: { timestamp_osm_base: '2026-12-30T09:58:00Z' } };
+    const { data } = processCountry(SWISS, readAnswer(SWISS, answer, fetched, INSTANCES[0]));
     const openOn2January = (id: string) => {
       const hours = data.pharmacies.find((pharmacy) => pharmacy.id === id)!.hours;
       const day = Date.parse('2027-01-01T23:00:00Z') / 1000;
@@ -439,6 +500,51 @@ describe('a run: which countries it refreshes, and what the others keep', () => 
     const { countries, outcomes } = await refreshCountries({ all: some, asked: all, previous: before, getExtract });
     expect(states(outcomes).EE).toBe('kept');
     expect(countries.find((country) => country.code === 'EE')!.stats).toMatchObject({ generated: lastNight, kept: 'check' });
+  });
+
+  it('keeps the last data of a country that only an old copy of OpenStreetMap answered for, and the second attempt asks for it again', async () => {
+    // What reaches a run when fetchCountry() refuses the second instance's answer.
+    const refusal = 'overpass-api.de: HTTP 504; overpass-api.de again: HTTP 504; overpass.private.coffee: Overpass: an old copy of OpenStreetMap, from 2026-09-07T03:12:00Z, 77 days behind (the limit is 24 h)';
+    const getExtract = async (country: Country) => {
+      if (country.code === 'LV') throw new Error(refusal);
+      return answer(country);
+    };
+    const { countries, outcomes } = await refreshCountries({ all: some, asked: all, previous: previous(), getExtract });
+    const latvia = countries.find((country) => country.code === 'LV')!;
+    expect(latvia.stats).toMatchObject({ generated: lastNight, kept: 'fetch' });
+    expect(latvia.pharmacies).toEqual(published.get('LV')!.pharmacies);
+    expect(outcomes.find((outcome) => outcome.code === 'LV')).toMatchObject({ state: 'kept', reason: `not fetched: ${refusal}` });
+    const index = { countries: Object.fromEntries(countries.map((country) => [country.code, country.stats])) };
+    expect(needsRetry(all, index, FETCHED + 600)).toEqual(['LV']);
+  });
+
+  describe('the summary', () => {
+    it('names the server and the date of its data for every country the run fetched', async () => {
+      const getExtract = async (country: Country) => ({ ...answer(country, FETCHED + 81), instance: country.code === 'EE' ? INSTANCES[1] : INSTANCES[0] });
+      const lines: string[] = [];
+      const { outcomes } = await refreshCountries({ all: some, asked: ['FI', 'EE'], previous: previous(), getExtract, log: (line) => lines.push(line) });
+      expect(outcomes.find((outcome) => outcome.code === 'EE')).toMatchObject({ instance: INSTANCES[1], osmBase: '2026-11-23T13:55:02Z', behind: 81 });
+      expect(lines).toContain('EE: answered by overpass.private.coffee, OpenStreetMap as of 2026-11-23T13:55:02Z, 81 s behind');
+
+      const rows = report(outcomes, undefined, 'a test', 'First attempt.').split('\n');
+      const cells = (code: string) => rows.find((row) => row.startsWith(`| ${code} |`))!.split('|').map((cell) => cell.trim());
+      const head = rows.find((row) => row.startsWith('| Country'))!.split('|').map((cell) => cell.trim());
+      expect(head.slice(1, 5)).toEqual(['Country', 'State', 'Server', 'OpenStreetMap as of']);
+      expect(cells('FI').slice(1, 5)).toEqual(['FI', 'fresh', 'overpass-api.de', '2026-11-23T13:55:02Z (81 s behind)']);
+      expect(cells('EE').slice(1, 5)).toEqual(['EE', 'fresh', 'overpass.private.coffee', '2026-11-23T13:55:02Z (81 s behind)']);
+      // A country that was not asked for has the last run's numbers: this run can't say where they came from.
+      expect(cells('LV').slice(1, 5)).toEqual(['LV', 'kept', '', '']);
+      // Every row has the heading's number of cells.
+      for (const row of rows.filter((line) => line.startsWith('|'))) expect(row.split('|')).toHaveLength(head.length);
+    });
+
+    it('says in a failed check\'s note which server gave the answer that failed, and from what date', async () => {
+      const { getExtract } = overpass([]);
+      const { outcomes } = await refreshCountries({ all: some, asked: all, previous: previous({ EE: { pharmacies: 60 } }), getExtract });
+      const estonia = outcomes.find((outcome) => outcome.code === 'EE')!;
+      expect(estonia.reason).toMatch(/^failed its check: .* \(answered by overpass-api\.de, OpenStreetMap as of 2026-11-23T13:55:02Z\)$/);
+      expect(estonia.instance).toBeUndefined();
+    });
   });
 
   it('on a first run has nothing to keep: a country that fails is simply not there', async () => {

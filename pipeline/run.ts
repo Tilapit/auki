@@ -25,7 +25,7 @@ import type { CountryStats, IndexJson, TilePharmacy } from '../lib/tiles.ts';
 import { check, statsOf } from './check.ts';
 import { COUNTRIES, COUNTRY_CODES } from './countries.ts';
 import type { Country } from './countries.ts';
-import { fetchCountry } from './fetch.ts';
+import { behind, fetchCountry, span } from './fetch.ts';
 import type { CountryExtract, FetchDeps } from './fetch.ts';
 import { memoized, windowFor } from './hours.ts';
 import type { Window } from './hours.ts';
@@ -165,26 +165,47 @@ export interface Outcome {
   reason?: string;
   stats?: CountryStats;
   seconds?: number;
+  /** For a fresh country: the Overpass instance that answered, */
+  instance?: string;
+  /** the date of its copy of OpenStreetMap, as it gave it, */
+  osmBase?: string;
+  /** and how many seconds that was before the answer. */
+  behind?: number;
 }
 
 const percent = (share: number): string => `${(share * 100).toFixed(1)} %`;
 const kilobytes = (bytes: number): string => `${(bytes / 1024).toFixed(1)} KB`;
 
-function report(outcomes: Outcome[], site: SiteSummary | undefined, previousFrom: string, attempt: string): string {
+const hostOf = (instance: string | undefined): string => {
+  try {
+    return instance ? new URL(instance).host : '';
+  } catch {
+    return instance ?? '';
+  }
+};
+
+/**
+ * The run's summary. For each fresh country it names the server that answered and the date of
+ * that server's copy of OpenStreetMap: the numbers alone can't tell a fresh answer from an old one.
+ */
+export function report(outcomes: Outcome[], site: SiteSummary | undefined, previousFrom: string, attempt: string): string {
   const lines = [
     '## Pharmacy data',
     '',
     `${attempt} Compared with the last run from ${previousFrom}.`,
     '',
-    '| Country | State | Pharmacies | With hours | Parse rate | Corrected | Unparseable | Uncertain | Note |',
-    '|---|---|---:|---:|---:|---:|---:|---:|---|',
+    '| Country | State | Server | OpenStreetMap as of | Pharmacies | With hours | Parse rate | Corrected | Unparseable | Uncertain | Note |',
+    '|---|---|---|---|---:|---:|---:|---:|---:|---:|---|',
   ];
   for (const outcome of outcomes) {
     const s = outcome.stats;
+    // Only for a fresh country: a kept one's row has the last run's numbers, and its note says what this run got.
+    const asOf = outcome.osmBase ? `${outcome.osmBase}${outcome.behind === undefined ? '' : ` (${span(outcome.behind)} behind)`}` : '';
+    const source = `${hostOf(outcome.instance)} | ${asOf}`;
     lines.push(
       s
-        ? `| ${outcome.code} | ${outcome.state} | ${s.pharmacies} | ${percent(s.shareWithHours)} | ${percent(s.parseRate)} | ${s.corrected} | ${s.unparseable} | ${s.uncertain} | ${outcome.reason ?? ''} |`
-        : `| ${outcome.code} | ${outcome.state} | | | | | | | ${outcome.reason ?? ''} |`,
+        ? `| ${outcome.code} | ${outcome.state} | ${source} | ${s.pharmacies} | ${percent(s.shareWithHours)} | ${percent(s.parseRate)} | ${s.corrected} | ${s.unparseable} | ${s.uncertain} | ${outcome.reason ?? ''} |`
+        : `| ${outcome.code} | ${outcome.state} | ${source} | | | | | | | ${outcome.reason ?? ''} |`,
     );
   }
   const totals = outcomes.reduce(
@@ -192,7 +213,7 @@ function report(outcomes: Outcome[], site: SiteSummary | undefined, previousFrom
     { pharmacies: 0, withHours: 0, parsed: 0 },
   );
   if (totals.pharmacies > 0) {
-    lines.push(`| All | | ${totals.pharmacies} | ${percent(totals.withHours / totals.pharmacies)} | ${percent(totals.withHours === 0 ? 0 : totals.parsed / totals.withHours)} | | | | |`);
+    lines.push(`| All | | | | ${totals.pharmacies} | ${percent(totals.withHours / totals.pharmacies)} | ${percent(totals.withHours === 0 ? 0 : totals.parsed / totals.withHours)} | | | | |`);
   }
   if (site) {
     lines.push(
@@ -231,6 +252,7 @@ export async function refreshCountries({ all, asked, previous, getExtract, giveU
     const code = country.code;
     const wanted = asked.includes(code);
     let fresh: CountryData | undefined;
+    let source: Pick<Outcome, 'instance' | 'osmBase' | 'behind'> = {};
     let reason: string | undefined;
     let kept: CountryStats['kept'];
     const t0 = Date.now();
@@ -252,13 +274,16 @@ export async function refreshCountries({ all, asked, previous, getExtract, giveU
       if (extract) {
         const { data, dropped } = processCountry(country, extract);
         const verdict = check(data.stats, previous.index?.countries[code]);
+        source = { instance: extract.instance, osmBase: extract.osmBase, behind: behind(extract) };
+        log(`${code}: answered by ${hostOf(extract.instance)}, OpenStreetMap as of ${extract.osmBase ?? 'a date it does not give'}${source.behind === undefined ? '' : `, ${span(source.behind)} behind`}`);
         log(
           `${code}: ${data.stats.pharmacies} pharmacies (${dropped.duplicate} duplicates, ${dropped.private} private, ${dropped.noPosition} without a position and ${dropped.outsideGrid} outside the grid left out), ` +
             `${percent(data.stats.shareWithHours)} with hours, parse rate ${percent(data.stats.parseRate)}`,
         );
         if (verdict.ok) fresh = data;
         else {
-          reason = `failed its check: ${verdict.reason}`;
+          // The row keeps the last run's numbers, so the answer that failed is named here.
+          reason = `failed its check: ${verdict.reason} (answered by ${hostOf(extract.instance)}, OpenStreetMap as of ${extract.osmBase ?? 'a date it does not give'})`;
           kept = 'check';
         }
       }
@@ -266,7 +291,7 @@ export async function refreshCountries({ all, asked, previous, getExtract, giveU
 
     if (fresh) {
       countries.push(fresh);
-      outcomes.push({ code, state: 'fresh', stats: fresh.stats, seconds: (Date.now() - t0) / 1000 });
+      outcomes.push({ code, state: 'fresh', stats: fresh.stats, seconds: (Date.now() - t0) / 1000, ...source });
       continue;
     }
 

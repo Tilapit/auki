@@ -6,6 +6,9 @@
  * a 429 or a gateway error (502 to 504) one more try once the server says a slot is free.
  * Then one try on a second instance. No retry loops.
  * https://wiki.openstreetmap.org/wiki/Overpass_API
+ *
+ * An instance answers from its own copy of OpenStreetMap and says what date that copy is
+ * from. An answer from a copy more than a day old counts as no answer (OSM_BASE_MAX_AGE_SECONDS).
  */
 
 import { BRAND } from '../lib/brand.ts';
@@ -44,6 +47,16 @@ export interface FetchDeps {
 
 /** The main public instance, then the one fallback. Never the VK Maps instance (PLAN.md 7.2). */
 export const INSTANCES = ['https://overpass-api.de/api/interpreter', 'https://overpass.private.coffee/api/interpreter'] as const;
+
+/**
+ * An answer from a copy of OpenStreetMap older than this is no answer: the country keeps the data
+ * of the last run and is asked for again. The main instance's copy is a few minutes old when it
+ * answers (81 to 172 s on 23 Nov 2026), and the data a country keeps is from the night before,
+ * so an answer more than a day behind is older than what it would replace. Found on 29 Nov 2026:
+ * the second instance answered from an old copy (Spain without its newest pharmacies, 18,147 where
+ * the main instance gave 18,252 to 18,254), and the checks passed that as fresh.
+ */
+export const OSM_BASE_MAX_AGE_SECONDS = 24 * 60 * 60;
 
 const TIMEOUT_S = 600;
 /** How long we are willing to wait for a slot before the one retry. */
@@ -84,7 +97,25 @@ interface OverpassAnswer {
   remark?: string;
 }
 
-/** Splits the answer into the pharmacies and, where asked for, the state of each. */
+/** A length of time for a line of the log: "81 s", "12 min", "5 h", "77 days". */
+export function span(seconds: number): string {
+  const s = Math.max(0, Math.round(seconds));
+  if (s < 120) return `${s} s`;
+  if (s < 2 * 3600) return `${Math.round(s / 60)} min`;
+  if (s < 2 * 86400) return `${Math.round(s / 3600)} h`;
+  return `${Math.round(s / 86400)} days`;
+}
+
+/** How far behind the instance's copy of OpenStreetMap was when it answered, in seconds. */
+export function behind(extract: Pick<CountryExtract, 'fetched' | 'osmBase'>): number | undefined {
+  const base = extract.osmBase ? Date.parse(extract.osmBase) / 1000 : NaN;
+  return Number.isFinite(base) ? extract.fetched - base : undefined;
+}
+
+/**
+ * Splits the answer into the pharmacies and, where asked for, the state of each.
+ * Throws on an answer that can't be used: one cut short, and one from an old copy of OpenStreetMap.
+ */
 export function readAnswer(country: Country, answer: OverpassAnswer, fetched: number, instance: string): CountryExtract {
   // Overpass answers 200 with a remark when it ran out of time or memory: the list is then cut short.
   if (answer.remark) throw new Error(`Overpass: ${answer.remark.slice(0, 200)}`);
@@ -113,7 +144,15 @@ export function readAnswer(country: Country, answer: OverpassAnswer, fetched: nu
   for (const code of Object.keys(country.states ?? {})) {
     if (!groups.get(code)) throw new Error(`Overpass: no pharmacies came back for ${code}`);
   }
-  return { country: country.code, fetched, instance, osmBase: answer.osm3s?.timestamp_osm_base, elements, states };
+  const extract: CountryExtract = { country: country.code, fetched, instance, osmBase: answer.osm3s?.timestamp_osm_base, elements, states };
+  // Last, so that an answer that is both cut short and old is reported as cut short.
+  const age = behind(extract);
+  // Without the date nobody can tell a fresh answer from an old one: that was the gap.
+  if (age === undefined) throw new Error('Overpass: the answer does not say what date its data is from');
+  if (age > OSM_BASE_MAX_AGE_SECONDS) {
+    throw new Error(`Overpass: an old copy of OpenStreetMap, from ${extract.osmBase}, ${span(age)} behind (the limit is ${span(OSM_BASE_MAX_AGE_SECONDS)})`);
+  }
+  return extract;
 }
 
 class Busy extends Error {
@@ -165,6 +204,9 @@ async function slotWait(deps: FetchDeps, instance: string): Promise<number> {
  * Fetches one country: the main instance, once more after a 429 or a gateway error when the server
  * says a slot is free, then one try on the second instance. Throws when all of that fails;
  * the caller keeps the country's previous data.
+ *
+ * An answer from an old copy of OpenStreetMap is a failure like any other that waiting won't cure:
+ * from the main instance it sends the question to the second one, from the second one it ends the try.
  */
 export async function fetchCountry(country: Country, deps: FetchDeps): Promise<CountryExtract> {
   const query = buildQuery(country);

@@ -1415,6 +1415,18 @@ Entry format:
 - Why: the sentences are the web's, Finnish cases included, and are written out pair by pair as the web shows them, so the iOS app builds none of its own: only the card's lines are put together there, the way `phrases.ts` puts them together, from the names the web's own `Intl.DisplayNames` gives. A sentence or a note many pairs share is written once in a table: 925 KB, of which 458 KB are the 1,693 distinct sentences. A unit test reads every pair back from the file and holds it equal to `guideFor`; `tests/vectors/guidance.json` holds 160 of the web's answers, which the iOS tests compare theirs with.
 - Status: done
 
+## 2026-11-30: An Overpass answer from an old copy of OpenStreetMap is no answer (the limit provisional)
+- Where: `pipeline/fetch.ts` (`OSM_BASE_MAX_AGE_SECONDS`, `readAnswer`), `pipeline/run.ts` (`report`), PLAN.md 7.2
+- Change: by Janne's yes of 30 Nov 2026. The pipeline reads the date an Overpass instance gives for its copy of OpenStreetMap (`timestamp_osm_base`) and refuses an answer whose copy is too old: the country counts as not fetched, keeps its data, and the second pass and the later attempt ask for it again. The run's summary has two new columns for a fresh country, the server that answered and that date with how far behind it was; the log has a line per country with the same.
+- Why: from 24 to 29 Nov the second instance answered twice in 28 tries, both times from an old copy: Italy lost 380 pharmacies for a day and Spain about 105, mostly the newest, and the app showed them as that day's data. The count check allows 20 %, so nothing noticed. On 30 Nov the same happened to Finland (780 for 787, 21 pharmacies of 23 Nov missing), Switzerland and Czechia; the second instance gives 15 July 2026 as the date of its copy, seen the same night when this rule refused its answer for Malta in the pull request's own Data run (138 days behind).
+- Decided on the way, provisional:
+  - **"Too old" is more than 24 hours behind the answer.** The main instance is one to three minutes behind, and what a country keeps is from the night before: an answer more than a day behind is older than what it would replace. One constant.
+  - **An answer without a date, or with one that can't be read, is refused too.** Otherwise an instance that stopped giving the date would pass old copies again. Both public instances give it today.
+  - **An old copy from the main instance goes to the second instance at once**, without the wait and the second try that a busy server gets: waiting doesn't make a copy newer.
+  - **Nothing new in `index.json` or the tiles.** The server and the date are in the run's summary and log only, so the tile contract (`docs/tiles.md`) and the iOS app are untouched.
+- Not changed: the checks and their thresholds, the number of requests (three at most per country and attempt), saved answers read with `--cached` (they are old on purpose).
+- Status: the refusal and the summary by Janne's brief; the 24 hours and the missing-date rule provisional.
+
 ## 2026-11-30: The export for the iOS app also has a pharmacy's details: the medicine hand-off, the duty lookup, the doctor's email line
 - Where: `scripts/guidance.ts` (`buildDetails`), `data/countries/guidance.json` (`details`), `lib/stock/provider.ts` and `providers.ts` (`link`), `tests/vectors/medicine.json`
 - Change: by Janne's brief of 30 Nov 2026 for the iOS app: a pharmacy's details there as here, "from the same shared export as the banner and the card". The file gets one more key, `details`, with three parts, each with its data and its texts in both languages:
