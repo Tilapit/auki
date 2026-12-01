@@ -42,9 +42,11 @@ export interface MapPalette {
   /** What a name on land stands on, over whatever runs under it. */
   labelHalo: string;
   waterLabel: string;
-  /** The walking route, and what lies under it: a white casing by day, the line's own glow in the dark. */
+  /** The walking route, and the dark casing under it: what the line is told apart by on the dark map's light roads (DESIGN-LOG.md 1 Dec 2026). */
   route: string;
-  routeUnder: string;
+  routeCasing: string;
+  /** The line's own inner glow, under the casing: in the dark theme alone. */
+  routeUnder?: string;
   /** The route's glow, a wider, blurred line under both (DESIGN-LOG.md 28 Nov 2026): with the nearest open pharmacy's halo, the only things on the map that glow. */
   routeGlow: string;
 }
@@ -69,7 +71,7 @@ export const DAY: MapPalette = {
   labelHalo: '#ffffff',
   waterLabel: '#244c80',
   route: '#2f5ca6',
-  routeUnder: '#ffffff',
+  routeCasing: '#071427',
   routeGlow: '#2f5ca6',
 };
 
@@ -91,6 +93,7 @@ export const NIGHT: MapPalette = {
   labelHalo: '#1a2840',
   waterLabel: '#9db8e0',
   route: '#8bbaec',
+  routeCasing: '#071427',
   routeUnder: '#8bbaec',
   routeGlow: '#8bbaec',
 };
@@ -116,6 +119,7 @@ export const DUSK: MapPalette = {
   labelHalo: '#263b5c',
   waterLabel: '#b4cbec',
   route: '#8bbaec',
+  routeCasing: '#071427',
   routeUnder: '#8bbaec',
   routeGlow: '#8bbaec',
 };
@@ -174,11 +178,13 @@ export const AREA_ICON = 'pharmacy-';
 
 /**
  * The walking route to the selected pharmacy (PLAN.md section 5): one source with one line,
- * drawn twice. By day cobalt on a white casing; in the dark sky blue on its own blurred glow.
+ * drawn on top of itself: its glow, a dark casing, the line. By day cobalt, in the dark sky blue
+ * with an inner glow of its own.
  */
 export const ROUTE_SOURCE = 'route';
 export const ROUTE_LAYER = 'route';
 export const ROUTE_UNDER_LAYER = 'route-under';
+export const ROUTE_CASING_LAYER = 'route-casing';
 export const ROUTE_GLOW_LAYER = 'route-glow';
 /** No route: the source is there from the start, so a line can be given to it at any time. */
 export const NO_ROUTE = { type: 'FeatureCollection' as const, features: [] as never[] };
@@ -337,20 +343,33 @@ export function buildStyle(options: StyleOptions): StyleSpecification {
       },
     },
     // The walking route: over the streets and the roofs it follows, under every name and every pharmacy.
-    // First its glow, soft and wide, in both themes: the answer's way, lit like the answer.
+    // First its glow, soft and wide, in both themes: the answer's way, lit like the answer. In the dark
+    // it has an inner one too, and both reach as far past the casing as they would past the bare line.
     {
       id: ROUTE_GLOW_LAYER,
       type: 'line',
       source: ROUTE_SOURCE,
       layout: { 'line-cap': 'round', 'line-join': 'round' },
-      paint: light ? { 'line-color': c.routeGlow, 'line-width': 28, 'line-blur': 18, 'line-opacity': 0.34 } : { 'line-color': c.routeGlow, 'line-width': 30, 'line-blur': 20, 'line-opacity': 0.42 },
+      paint: light ? { 'line-color': c.routeGlow, 'line-width': 28, 'line-blur': 18, 'line-opacity': 0.34 } : { 'line-color': c.routeGlow, 'line-width': 34, 'line-blur': 20, 'line-opacity': 0.42 },
     },
+    ...(c.routeUnder
+      ? [
+          {
+            id: ROUTE_UNDER_LAYER,
+            type: 'line',
+            source: ROUTE_SOURCE,
+            layout: { 'line-cap': 'round', 'line-join': 'round' },
+            paint: { 'line-color': c.routeUnder, 'line-width': 18, 'line-blur': 9, 'line-opacity': 0.55 },
+          } satisfies LayerSpecification,
+        ]
+      : []),
+    // Dark and solid, as Apple Maps has it: the line is 3:1 against its casing where it isn't against the road.
     {
-      id: ROUTE_UNDER_LAYER,
+      id: ROUTE_CASING_LAYER,
       type: 'line',
       source: ROUTE_SOURCE,
       layout: { 'line-cap': 'round', 'line-join': 'round' },
-      paint: light ? { 'line-color': c.routeUnder, 'line-width': 10, 'line-blur': 0, 'line-opacity': 1 } : { 'line-color': c.routeUnder, 'line-width': 14, 'line-blur': 9, 'line-opacity': 0.55 },
+      paint: { 'line-color': c.routeCasing, 'line-width': light ? 8 : 9 },
     },
     {
       id: ROUTE_LAYER,
