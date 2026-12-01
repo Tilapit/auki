@@ -6,15 +6,13 @@ A job application project by Janne Lappi for Treat Health. Not a Treat product, 
 
 **Live: <https://auki.vercel.app>**
 
-> **To come, from Janne: a 30-second screen recording.** Its script is [`docs/recording.md`](docs/recording.md).
-
 ## If you have five minutes
 
 **Try it, two minutes.** Open the live link on a phone. "In English" is at the top right.
 
 1. Press "Näytä apteekit lähelläni" and allow the location, or press "Hae paikan nimellä" and type a place ("Kamppi").
-2. The row at the bottom is the answer: the nearest open pharmacy, the walking minutes, its status. Pull the sheet up for the card. When that pharmacy closes within the hour, the card shows when you would be there, when it closes and the minutes to spare ("ehditkö").
-3. Press the pharmacy's name: the route, the call, the medicine search, the week's hours.
+2. The card is the answer: the nearest open pharmacy, the walking minutes, its status. When that pharmacy closes within the hour, it shows when you would be there, when it closes and the minutes to spare ("ehditkö"). The other pharmacies are one row under it, "Muut lähellä".
+3. Press anywhere on the card: its details, with the route, the call, the medicine search, the week's hours.
 4. Press the place name at the top and search "Riika". The card now says whether a prescription from your country works in Latvia, with its sources, and "Näytä apteekissa" opens a card for the counter, in Latvian.
 
 **Read, three minutes.** "Three numbers" and "Decisions and trade-offs" below are what the project has to say for itself. The rest of this file is reference.
@@ -40,11 +38,13 @@ In CI the same things are measured on every push, against a build and with fixtu
 ## What is in it
 
 - **The first window** asks nothing. One button asks the browser for the position; another opens a search by place name. It is for a first visit: once that button has brought a position, later visits go straight to locating and the map.
-- **Results, map first.** The nearest pharmacies as markers and as a list, sorted by walking time. Each has a status worked out on the device from the hours in the data, and renewed every minute: open, closes soon, closed and when it opens, hours not listed.
+- **Results, map first.** The nearest pharmacies as markers and as a list, sorted by walking time. Each has a status worked out on the device from the hours in the data, and renewed every minute: open, closes soon, closed and when it opens, hours not listed. On the map the nearest open pharmacy and the walking route to it glow, the route on a casing that keeps it clear of the streets.
 - **Ehditkö.** When the nearest open pharmacy closes within the hour, the card shows when you would be there, when it closes and the minutes to spare. When you would not make it, it says so and puts the next open one forward.
 - **Nothing open nearby:** the app looks up to 30 km for one that is, and otherwise shows the first to open, with 112 kept in view.
-- **A pharmacy's details**, opened from its name, its row or its marker: the name, the status and the walking time large; the route (handed off to Apple Maps on an iPhone, an iPad and a Mac, to Google Maps elsewhere, with the other one a row further down), the call and the medicine search as one row of buttons; the week's opening hours, the phone number, and the website and email when OpenStreetMap has them; and a link to correct the data there.
+- **Old hours, said plainly.** Where a pharmacy's hours in OpenStreetMap were last checked more than a year ago, the card and the details say when, in one line under the status, with the call one tap away: "Aukioloajat tarkistettu kesäkuussa 2024. Varmista soittamalla." No check date, no line, and none where the hours aren't read; the status itself is not changed. On the data of 28 Nov 2026 the line stands on 17.7 % of the pharmacies whose hours are read (15.1 % in Finland). Only 16.7 % of pharmacies have a check date at all: counting a missing one as old would have put the line on nearly nine cards in ten.
+- **A pharmacy's details**, opened from the card, a row of the list or a marker: the name, the status and the walking time large; the route (handed off to Apple Maps on an iPhone, an iPad and a Mac, to Google Maps elsewhere, with the other one a row further down), the call and the medicine search as one row of buttons; the week's opening hours, the phone number, and the website and email when OpenStreetMap has them; and a link to correct the data there.
 - **A prescription from another country.** For anyone, in any covered country: where the prescription's country is not the pharmacy's, the card says whether the electronic prescription and the paper one work there. Each answer is what an official page said on the day it was read, with the page named and dated; where no page speaks, it says that nothing was found. The home country is the browser's own suggestion, changed in one control: nobody is asked. What a research trip met at each country's counters stands beside it, with its sample size, month and city, labelled as made with prescriptions from Finland. The research is in [`docs/research/prescriptions-across-borders.md`](docs/research/prescriptions-across-borders.md).
+- **A doctor's email, where it worked on the trip.** In eight countries (Switzerland, Germany, Slovenia, Slovakia, Portugal, Italy, Croatia and Austria), and only for a prescription from another country, a pharmacy's details say that a doctor can email the prescription to it if the pharmacy accepts it, with the address from OpenStreetMap to copy and the trip's result there, with its city and count: "Tried in Munich, 11/2026: a doctor’s email or fax was accepted at 5 of 5 pharmacies." Where the trip's pharmacies mostly refused email, as in Denmark and Norway, there is no line.
 - **A card to show at the counter**, in the pharmacy's language with English under it, in twenty-four languages, one for each country: in Belgium and Luxembourg the card is in French. Twenty-two are drafts that no native speaker has read, and the card says so on its face. It asks only for what the answers above allow: no e-prescription lines where none works, and no card at all where the country's own authority says a paper prescription from there is not accepted.
 - **The duty pharmacy, where pharmacies take turns.** In twelve countries an official page says that pharmacies take turns at night, on Sundays or on holidays, and OpenStreetMap's hours don't show whose turn it is. There, when nothing nearby is open, the card leads with the country's own lookup (and its phone number where the official page gives one) instead of saying that nothing is open; when the nearer pharmacies are closed and one farther is open, the lookup is one row under it. The link carries nothing. Greece, Hungary, Cyprus and Portugal have no lookup that could be linked, and get one line. The other countries show nothing: either the same pharmacies have long hours, or no official page was found that says how it is. The research, with each page's words, is in [`docs/research/duty-pharmacies.md`](docs/research/duty-pharmacies.md).
 - **Medicine availability, as a hand-off.** Where a country has a stock search of its own that may be linked to (Finland, Germany, Austria, Norway, and Iceland in Norway's form: a link to the page that says how to check), the card and every pharmacy's details open it from one of their main buttons, with the medicine's name in the link where the service's address takes one. The app says where to check, never that a pharmacy has a medicine, and the name never reaches the app's server. The research is in [`docs/research/medicine-availability.md`](docs/research/medicine-availability.md).
@@ -127,11 +127,13 @@ The last finding was the map's markers. A marker stands where its pharmacy is, s
 
 Status is never told by colour alone: the cross has four shapes. The list is the map's equivalent, and comes first in the tab order.
 
-> **To come, from Janne: the VoiceOver pass**, on macOS and on an iPhone, logged here with its date and what it found.
-
 ## How it was made
 
-Built between 22 and 28 Nov 2026 by Janne Lappi with Claude Code. Janne wrote the brief, tried each version on his phone and made the decisions; Claude Code wrote the code, the tests and the reports, from the spec in [`PLAN.md`](PLAN.md) and the working rules in [`CLAUDE.md`](CLAUDE.md). Every change came as a pull request that Janne reviewed and merged, or had said beforehand could be merged once its checks were green. [`DESIGN-LOG.md`](DESIGN-LOG.md) says of each design decision whose it was.
+Built between 22 Nov and 1 Dec 2026 by Janne Lappi with Claude Code, the web app and the iOS app. Janne wrote the brief, tried each version on his phone and made the decisions; Claude Code wrote the code, the tests and the reports, from the spec in [`PLAN.md`](PLAN.md) and the working rules in [`CLAUDE.md`](CLAUDE.md). Every change came as a pull request that Janne reviewed and merged, or had said beforehand could be merged once its checks were green. [`DESIGN-LOG.md`](DESIGN-LOG.md) says of each design decision whose it was.
+
+The field findings in the app come from Treat Health's research trip across Europe in November 2026, which Janne was on.
+
+Trying it on a phone changed the app. On Saturday 28 Nov a pharmacy in Otaniemi was closed while the app said it was open, from hours in OpenStreetMap last checked in June 2024. Since that evening the app says when a pharmacy's hours are old.
 
 ## Left out, and why
 
@@ -157,6 +159,7 @@ Built between 22 and 28 Nov 2026 by Janne Lappi with Claude Code. Janne wrote th
 - **The public Overpass servers are shared and sometimes busy.** The pipeline asks once per country, retries once, tries one other server, refuses an answer from a server whose copy of OpenStreetMap is more than a day old, and otherwise keeps the night before's data; a second pass at the end of the same run, and another attempt two and a half hours later, ask again for the countries that failed. A commercial service should build from a planet extract or its own Overpass instance.
 - **Walking times depend on a free plan** of 500 searches a day. Beyond that, and whenever the service is slow, distances are straight lines, labelled as such. The budget is counted in the server's memory, per instance.
 - **The limits on visitors' reports count calls, not callers.** Nothing about the sender is read or stored (no account, no IP address), so the app can't tell two visitors from one. One script could send a pharmacy's 20 reports a day itself, all invented, and from three reports on they are shown as counts. It could also use up the 2,000 the database takes in a day in all, and then no report is taken for any pharmacy until the next day. This is kept on purpose: counting per person would mean reading who sends. What stands against it today is small: the summary says "Nimettömiä, ei tarkistettuja" (anonymous and not verified), a pharmacy's day is capped, and the trip's field findings are kept apart from the reports. What would fix it later is a rate limit per address at the platform's edge (on Vercel, a firewall rule for `/api/report`): the edge sees every request's address anyway, and would count and refuse there, so that no address reaches the app's code or the database.
+- **VoiceOver has not been tried by hand yet**, on macOS or on an iPhone. axe and the keyboard checks above run in CI on every push.
 - **The map needs WebGL.** Without it the markers stand on a plain ground and the app says so.
 - **Hours written as sunrise or sunset** are shown as uncertain.
 - **Landscape phones** get the phone layout and are cramped.
@@ -164,7 +167,7 @@ Built between 22 and 28 Nov 2026 by Janne Lappi with Claude Code. Janne wrote th
 
 ## Open pull requests
 
-This file describes what is in `main`. On 27 Nov 2026 no pull request is open that is not described above.
+This file describes what is in `main`. On 1 Dec 2026 no pull request is open that is not described above.
 
 ## Run it
 
