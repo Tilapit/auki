@@ -59,7 +59,7 @@
   --scrim: light-dark(rgb(11 27 49 / 0.32), rgb(2 8 18 / 0.6));
 
   /* The map's ground where MapLibre isn't drawing it (the style itself is lib/map/style.ts), and the markers */
-  --map-land: light-dark(#ebf0f5, #0a192e);
+  --map-land: light-dark(#eef2f6, #283a56);
   --marker-open: light-dark(#0d6e4f, #3ddba0);
   --marker-open-ink: light-dark(#ffffff, #03241a);
   --marker-ring: light-dark(#ffffff, #071427);

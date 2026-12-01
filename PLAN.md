@@ -347,16 +347,19 @@ Map style (MapLibre, custom; values from the canvas). The look comes from our ow
 - **Buildings** rise between zoom 15 and 15.6, from nothing to their own height. With the sun up the light comes from its real direction; after sunset it is dim and from straight above.
 - **The sun and the theme (provisional, `DESIGN-LOG.md`).** The device theme picks light or dark, as everywhere else: the sun never changes the theme. It moves the light on the buildings, and in the dark theme it sets how deep the dark is: the dusk column while there is light in the sky (the sun above −4°), the dark column once it is gone (below −8°), and steps between. So the light theme is the light column at any hour, and the dark theme is never lighter at night than by day.
 
+- **Contrast (Janne, 30 Nov 2026, held by `tests/unit/mapStyle.test.ts`):** names at least 4.5:1 against every ground they may stand on and against their own halo; roads, or their edges where they have them, at least 3:1 against land, parks and water; the edge of water at least 3:1 on both its sides, the edge of a building at least 3:1 against the land. On every step between dusk and night too. On a street a name is read against its halo.
+- **What shows when:** street names from zoom 13, driveways from 15, footpaths from 16, the edges of buildings from 14.5. By day a minor street is one thin line from afar and opens into a white street with two edges between zoom 13.6 and 14.4.
+
 | Layer | Light | Dark, light in the sky (dusk) | Dark, night |
 |---|---|---|---|
-| Land | `#EBF0F5` | `#1B3763` | `#0A192E` |
-| Water | `#B9D2EA` | `#0D2450` | `#030C1A` |
-| Parks (muted, never status green) | `#DCE7E0` | `#1A3D62` | `#0B1F31` |
-| Buildings / edge | `#DEE5ED` / `#D2DBE5` | `#234273` / `#2B4B7F` | `#0F2240` / `#132948` |
-| Major roads / casing | `#FFFFFF` / `#C2CEDC`, 8.5 px | `#4668A2`, 7.5 px | `#28456E`, 7.5 px |
-| Minor roads / casing | `#FFFFFF` / `#D3DCE7`, 4.2 px | `#31528A`, 3.8 px | `#1A3254`, 3.8 px |
-| Paths | `#FFFFFF`, 1.3 px | `#2C4B80`, 1.2 px | `#18304F`, 1.2 px |
-| Street labels / halo | `#55657D` / land | `#A9BAD3` / land | `#7B8FAC` / land |
+| Land | `#EEF2F6` | `#3C557C` | `#283A56` |
+| Water / its edge | `#AED2F2` / `#40669A` | `#182F5C` / `#93AAD0` | `#0A1B46` / `#7690B8` |
+| Parks (muted, never status green) | `#CFE3D6` | `#27565C` | `#1F4D50` |
+| Buildings / edge | `#DFE6EE` / `#6B7D98` | `#466089` / `#9AAAC5` | `#31456A` / `#8193B1` |
+| Major roads / casing | `#C6D0DD` / `#5D6F8A`, 8.5 px | `#9EAEC7`, 7.5 px | `#8FA0BE`, 7.5 px |
+| Minor roads / casing | `#FFFFFF` / `#62748F`, 4.2 px | `#97A7C2`, 3.8 px | `#8193B1`, 3.8 px |
+| Paths | `#62748F`, 1.3 px | `#97A7C2`, 1.2 px | `#8193B1`, 1.2 px |
+| Street labels / halo | `#3D4C63` / `#FFFFFF` | `#F4F7FB` / `#263B5C` | `#EAF0F8` / `#1A2840` |
 | Route (M5) | `#2F5CA6` 5.5 px on a white 10 px casing, on a 28 px glow (blur 18, 34 %) | `#8BBAEC` 5 px with a blurred 14 px glow, on a 30 px glow (blur 20, 42 %) | the same |
 
 Markers, made stronger in M4 (provisional, `DESIGN-LOG.md`): every marker stands on a 2 px ring in white (dark: `#071427`), which keeps streets and roofs from running into it. Open capsule 30 px tall, `#0D6E4F` with white cross and text (dark: `#3DDBA0` with `#03241A`; since 28 Nov 2026 only the nearest open one glows, with a halo in both themes); closing soon `#F2B544` with `#3D2A00`; closed disc 25 px, white with a `#93A1B5` ring and a `#6B7990` outline cross (dark: `#132C52`, `#5A7096`, `#7487A5`). You-are-here `#2F5CA6` (dark `#5B8DEF`), white ring, halo at 14 % and at least 64 px wide, under every marker.
