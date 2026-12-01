@@ -1,7 +1,7 @@
 'use client';
 
 import type { GeoJSONSource, Map as MapLibreMap } from 'maplibre-gl';
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type TouchEvent as ReactTouchEvent } from 'react';
 import { useRouteLine, type RouteFor } from '@/hooks/useRouteLine';
 import { lowerFirst } from '@/lib/format';
 import { useI18n } from '@/lib/i18n/context';
@@ -159,6 +159,8 @@ export function MapView({ scene, needsStreet, selectedId, nearestOpenId, onSelec
   /** Where the press on a marker, a chip or the credit began, and when it ended if it had become a drag of the map: the events' own clock. */
   const pressed = useRef<{ x: number; y: number } | null>(null);
   const dragEnded = useRef<number | null>(null);
+  /** The chips a finger that is still down began on: they stay in the page until it lifts. */
+  const held = useRef(new Map<string, Compass>());
   /** How much room each marker takes when drawn in full, measured after every render, and which are signs right now. */
   const sizes = useRef(new Map<string, { width: number; height: number }>());
   const signs = useRef(new Set<string>());
@@ -324,7 +326,16 @@ export function MapView({ scene, needsStreet, selectedId, nearestOpenId, onSelec
           const point = project(other.lat, other.lon);
           return point.x > at.x && point.x - MARKER_HALF < at.x + reach && Math.abs(point.y - at.y) < 32;
         }));
-    const next = { chips: chips.map(({ id, side }) => ({ id, side })), nameAbove };
+    // A touch goes to the element it began on until it ends. Taken out of the page with the finger
+    // still down, a chip would take the touch with it: the map would stop under the finger, and jump
+    // at the next one. So a chip whose pharmacy has come onto the map goes out of sight, and leaves
+    // when the finger lifts.
+    const kept = [...held.current].filter(([id]) => !chips.some((chip) => chip.id === id));
+    for (const [id] of kept) {
+      const element = root.current?.querySelector<HTMLElement>(`[data-chip="${CSS.escape(id)}"]`);
+      if (element) element.style.visibility = 'hidden';
+    }
+    const next = { chips: [...chips.map(({ id, side }) => ({ id, side })), ...kept.map(([id, side]) => ({ id, side }))], nameAbove };
     setOverlay((current) => (sameOverlay(current, next) ? current : next));
     if (root.current && root.current.dataset.map !== 'ready') root.current.dataset.map = 'ready';
   }, []);
@@ -724,6 +735,19 @@ export function MapView({ scene, needsStreet, selectedId, nearestOpenId, onSelec
     else setMoved({ framing, camera: { lat: target.lat, lon: target.lon, zoom: camera.zoom } });
   };
 
+  /** Which chips the fingers that are down began on. Once one has lifted, its chip may go. */
+  const hold = (event: ReactTouchEvent) => {
+    const before = held.current;
+    held.current = new Map(
+      Array.from(event.touches).flatMap((touch) => {
+        const id = (touch.target as Element).closest<HTMLElement>('[data-chip]')?.dataset.chip;
+        const side = id === undefined ? undefined : (overlay.chips.find((chip) => chip.id === id)?.side ?? before.get(id));
+        return id === undefined || side === undefined ? [] : [[id, side] as const];
+      }),
+    );
+    if (before.size > held.current.size) place();
+  };
+
   const markerLabel = (pharmacy: Pharmacy) => {
     const way = travel(i18n, pharmacy, scene.distance);
     return [fullName(i18n, pharmacy, needsStreet.has(pharmacy.id)), lowerFirst(statusText(i18n, pharmacy.status)), isOpenNow(pharmacy.status) && way.primary.long]
@@ -763,6 +787,9 @@ export function MapView({ scene, needsStreet, selectedId, nearestOpenId, onSelec
           pressed.current = null;
           dragEnded.current = null;
         }}
+        onTouchStart={hold}
+        onTouchEnd={hold}
+        onTouchCancel={hold}
         onClickCapture={(event) => {
           const ended = dragEnded.current;
           dragEnded.current = null;
