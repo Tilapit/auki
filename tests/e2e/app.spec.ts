@@ -124,7 +124,12 @@ test.describe('on a phone the scene reaches the edges of the screen', () => {
     expect(at.overscroll).toBe('none');
   });
 
-  const groundOf = (page: import('@playwright/test').Page) => page.locator('[data-map]').evaluate((element) => getComputedStyle(element).backgroundColor);
+  // Found and read in one step: a map that is giving way to the next view's has no colour a moment later.
+  const groundOf = (page: import('@playwright/test').Page) =>
+    page.evaluate(() => {
+      const map = document.querySelector('[data-map]');
+      return map ? getComputedStyle(map).backgroundColor : '';
+    });
 
   for (const theme of ['light', 'dark'] as const) {
     test(`a map view, ${theme}: the map’s ground at the top and as theme-color, the sheet’s colour behind the page`, async ({ page }) => {
@@ -201,10 +206,12 @@ test.describe('on a phone the scene reaches the edges of the screen', () => {
 
   test('the way through: the sky’s colour, the map’s once the results are there, the sky’s again over the place search, and the map’s again', async ({ page }) => {
     await start(page, world(kamppi));
-    const map = page.locator('[data-map]');
-    await expect(map).toBeVisible();
+    // The list is what the results have and the searching view before them has not.
+    const list = page.locator('ol > li').first();
+    await expect(list).toBeAttached();
     const themes = async () => (await edges(page)).themes;
     const ground = await groundOf(page);
+    expect(ground).toMatch(/^rgb\(/);
     await expect.poll(themes).toEqual([ground, ground]);
     await page.locator('header button').first().click();
     await settle(page);
@@ -218,9 +225,9 @@ test.describe('on a phone the scene reaches the edges of the screen', () => {
     await expect.poll(themes).toEqual([sky, sky]);
     await locateButton(page).click();
     await settle(page);
-    await expect(map).toBeVisible();
+    await expect(list).toBeAttached();
     await expect.poll(themes).toEqual([ground, ground]);
-    expect((await edges(page)).top).toEqual([ground]);
+    await expect.poll(async () => (await edges(page)).top).toEqual([ground]);
   });
 
   test('on a desktop nothing is pinned and theme-color is the page’s own', async ({ page }) => {
