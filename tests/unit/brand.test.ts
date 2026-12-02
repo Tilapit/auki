@@ -6,9 +6,9 @@ import { describe, expect, it, vi } from 'vitest';
 vi.mock('@/lib/brand', () => ({ BRAND: 'Zzyzx' }));
 
 describe('the product name comes from lib/brand.ts', () => {
-  it('reaches the dictionaries in both languages', async () => {
-    const { getDictionary } = await import('@/lib/i18n');
-    for (const locale of ['fi', 'en'] as const) {
+  it('reaches the dictionaries in every language', async () => {
+    const { getDictionary } = await import('@/lib/i18n/dictionaries');
+    for (const locale of ['fi', 'sv', 'en'] as const) {
       const t = getDictionary(locale);
       expect(t.app.name).toBe('Zzyzx');
       expect(t.meta.title.startsWith('Zzyzx: ')).toBe(true);
@@ -30,6 +30,7 @@ describe('the product name comes from lib/brand.ts', () => {
   it('reaches the page title', async () => {
     const { siteMetadata } = await import('@/lib/metadata');
     expect(siteMetadata('fi').title).toBe('Zzyzx: lähin auki oleva apteekki');
+    expect(siteMetadata('sv').title).toBe('Zzyzx: närmaste öppna apotek');
     expect(siteMetadata('en').title).toBe('Zzyzx: the nearest open pharmacy');
   });
 

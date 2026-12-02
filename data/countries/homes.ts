@@ -6,7 +6,8 @@
  *
  * Names are written out here and not taken from the browser: the same text on the server, in
  * the tests and on every phone. `inFi` is the Finnish inessive ("Saksassa"), which the app's
- * sentences need; `inEn` is "in Germany".
+ * sentences need; the Swedish and English forms are "i Tyskland" and "in Germany", written out
+ * only where they are not that plain ("på Malta", "in the Netherlands").
  */
 
 import type { Locale } from '../../lib/i18n';
@@ -18,7 +19,7 @@ export interface Home {
   code: string;
   union: Union;
   name: Record<Locale, string>;
-  /** "Saksassa" / "in Germany" */
+  /** "Saksassa" / "i Tyskland" / "in Germany" */
   inCountry: Record<Locale, string>;
 }
 
@@ -26,42 +27,48 @@ export interface Home {
 // them, and not this file.
 export { OTHER, homeFromLanguages } from './codes.ts';
 
-const home = (code: string, union: Union, fi: string, inFi: string, en: string, inEn = `in ${en}`): Home => ({ code, union, name: { fi, en }, inCountry: { fi: inFi, en: inEn } });
+/** `forms`: the "in" form where it is not the plain one: "på Malta", "in the Netherlands". */
+const home = (code: string, union: Union, fi: string, inFi: string, sv: string, en: string, forms: { sv?: string; en?: string } = {}): Home => ({
+  code,
+  union,
+  name: { fi, sv, en },
+  inCountry: { fi: inFi, sv: forms.sv ?? `i ${sv}`, en: forms.en ?? `in ${en}` },
+});
 
 /** In Finnish alphabetical order of the Finnish names: the order of the list a Finnish reader picks from. */
 export const HOMES: Home[] = [
-  home('NL', 'eu', 'Alankomaat', 'Alankomaissa', 'Netherlands', 'in the Netherlands'),
-  home('BE', 'eu', 'Belgia', 'Belgiassa', 'Belgium'),
-  home('BG', 'eu', 'Bulgaria', 'Bulgariassa', 'Bulgaria'),
-  home('ES', 'eu', 'Espanja', 'Espanjassa', 'Spain'),
-  home('IE', 'eu', 'Irlanti', 'Irlannissa', 'Ireland'),
-  home('IS', 'eea', 'Islanti', 'Islannissa', 'Iceland'),
-  home('GB', 'none', 'Iso-Britannia', 'Isossa-Britanniassa', 'United Kingdom', 'in the United Kingdom'),
-  home('IT', 'eu', 'Italia', 'Italiassa', 'Italy'),
-  home('AT', 'eu', 'Itävalta', 'Itävallassa', 'Austria'),
-  home('GR', 'eu', 'Kreikka', 'Kreikassa', 'Greece'),
-  home('HR', 'eu', 'Kroatia', 'Kroatiassa', 'Croatia'),
-  home('CY', 'eu', 'Kypros', 'Kyproksella', 'Cyprus'),
-  home('LV', 'eu', 'Latvia', 'Latviassa', 'Latvia'),
-  home('LI', 'eea', 'Liechtenstein', 'Liechtensteinissa', 'Liechtenstein'),
-  home('LT', 'eu', 'Liettua', 'Liettuassa', 'Lithuania'),
-  home('LU', 'eu', 'Luxemburg', 'Luxemburgissa', 'Luxembourg'),
-  home('MT', 'eu', 'Malta', 'Maltalla', 'Malta'),
-  home('NO', 'eea', 'Norja', 'Norjassa', 'Norway'),
-  home('PT', 'eu', 'Portugali', 'Portugalissa', 'Portugal'),
-  home('PL', 'eu', 'Puola', 'Puolassa', 'Poland'),
-  home('FR', 'eu', 'Ranska', 'Ranskassa', 'France'),
-  home('RO', 'eu', 'Romania', 'Romaniassa', 'Romania'),
-  home('SE', 'eu', 'Ruotsi', 'Ruotsissa', 'Sweden'),
-  home('DE', 'eu', 'Saksa', 'Saksassa', 'Germany'),
-  home('SK', 'eu', 'Slovakia', 'Slovakiassa', 'Slovakia'),
-  home('SI', 'eu', 'Slovenia', 'Sloveniassa', 'Slovenia'),
-  home('FI', 'eu', 'Suomi', 'Suomessa', 'Finland'),
-  home('CH', 'ch', 'Sveitsi', 'Sveitsissä', 'Switzerland'),
-  home('DK', 'eu', 'Tanska', 'Tanskassa', 'Denmark'),
-  home('CZ', 'eu', 'Tšekki', 'Tšekissä', 'Czechia'),
-  home('HU', 'eu', 'Unkari', 'Unkarissa', 'Hungary'),
-  home('EE', 'eu', 'Viro', 'Virossa', 'Estonia'),
+  home('NL', 'eu', 'Alankomaat', 'Alankomaissa', 'Nederländerna', 'Netherlands', { en: 'in the Netherlands' }),
+  home('BE', 'eu', 'Belgia', 'Belgiassa', 'Belgien', 'Belgium'),
+  home('BG', 'eu', 'Bulgaria', 'Bulgariassa', 'Bulgarien', 'Bulgaria'),
+  home('ES', 'eu', 'Espanja', 'Espanjassa', 'Spanien', 'Spain'),
+  home('IE', 'eu', 'Irlanti', 'Irlannissa', 'Irland', 'Ireland', { sv: 'på Irland' }),
+  home('IS', 'eea', 'Islanti', 'Islannissa', 'Island', 'Iceland', { sv: 'på Island' }),
+  home('GB', 'none', 'Iso-Britannia', 'Isossa-Britanniassa', 'Storbritannien', 'United Kingdom', { en: 'in the United Kingdom' }),
+  home('IT', 'eu', 'Italia', 'Italiassa', 'Italien', 'Italy'),
+  home('AT', 'eu', 'Itävalta', 'Itävallassa', 'Österrike', 'Austria'),
+  home('GR', 'eu', 'Kreikka', 'Kreikassa', 'Grekland', 'Greece'),
+  home('HR', 'eu', 'Kroatia', 'Kroatiassa', 'Kroatien', 'Croatia'),
+  home('CY', 'eu', 'Kypros', 'Kyproksella', 'Cypern', 'Cyprus', { sv: 'på Cypern' }),
+  home('LV', 'eu', 'Latvia', 'Latviassa', 'Lettland', 'Latvia'),
+  home('LI', 'eea', 'Liechtenstein', 'Liechtensteinissa', 'Liechtenstein', 'Liechtenstein'),
+  home('LT', 'eu', 'Liettua', 'Liettuassa', 'Litauen', 'Lithuania'),
+  home('LU', 'eu', 'Luxemburg', 'Luxemburgissa', 'Luxemburg', 'Luxembourg'),
+  home('MT', 'eu', 'Malta', 'Maltalla', 'Malta', 'Malta', { sv: 'på Malta' }),
+  home('NO', 'eea', 'Norja', 'Norjassa', 'Norge', 'Norway'),
+  home('PT', 'eu', 'Portugali', 'Portugalissa', 'Portugal', 'Portugal'),
+  home('PL', 'eu', 'Puola', 'Puolassa', 'Polen', 'Poland'),
+  home('FR', 'eu', 'Ranska', 'Ranskassa', 'Frankrike', 'France'),
+  home('RO', 'eu', 'Romania', 'Romaniassa', 'Rumänien', 'Romania'),
+  home('SE', 'eu', 'Ruotsi', 'Ruotsissa', 'Sverige', 'Sweden'),
+  home('DE', 'eu', 'Saksa', 'Saksassa', 'Tyskland', 'Germany'),
+  home('SK', 'eu', 'Slovakia', 'Slovakiassa', 'Slovakien', 'Slovakia'),
+  home('SI', 'eu', 'Slovenia', 'Sloveniassa', 'Slovenien', 'Slovenia'),
+  home('FI', 'eu', 'Suomi', 'Suomessa', 'Finland', 'Finland'),
+  home('CH', 'ch', 'Sveitsi', 'Sveitsissä', 'Schweiz', 'Switzerland'),
+  home('DK', 'eu', 'Tanska', 'Tanskassa', 'Danmark', 'Denmark'),
+  home('CZ', 'eu', 'Tšekki', 'Tšekissä', 'Tjeckien', 'Czechia'),
+  home('HU', 'eu', 'Unkari', 'Unkarissa', 'Ungern', 'Hungary'),
+  home('EE', 'eu', 'Viro', 'Virossa', 'Estland', 'Estonia'),
 ];
 
 const BY_CODE = new Map(HOMES.map((entry) => [entry.code, entry]));

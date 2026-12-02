@@ -9,9 +9,7 @@ const en: Dictionary = {
   },
   app: {
     name: BRAND,
-    otherLanguage: 'Suomeksi',
-    otherLanguageShort: 'FI',
-    otherLanguageLabel: 'FI: Suomeksi',
+    languageLabel: (shown: string) => `${shown}: change language`,
     back: 'Back',
     close: 'Close',
     newTab: '(opens in a new tab)',

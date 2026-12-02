@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { coverageAt } from '@/lib/coverage';
 import { COUNTRY_CODES } from '@/lib/countries';
-import { makeI18n } from '@/lib/i18n';
+import { makeI18n } from '@/lib/i18n/dictionaries';
 import { RERANK_AFTER_METERS, RERANK_GAP_SECONDS, SHOWN, movedEnough, noneShownOpen, staysOpen, toOpenStatus, toPharmacy, toScene } from '@/lib/live';
 import type { SearchResult } from '@/lib/live';
 import { carriesPosition, contentSecurityPolicy, isAllowedUrl, securityHeaders } from '@/lib/requests';

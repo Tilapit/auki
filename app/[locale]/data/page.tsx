@@ -2,7 +2,8 @@ import type { Metadata } from 'next';
 import { DataPage } from '@/components/DataPage';
 import { BRAND } from '@/lib/brand';
 import { lowerFirst } from '@/lib/format';
-import { getDictionary, isLocale } from '@/lib/i18n';
+import { isLocale } from '@/lib/i18n';
+import { getDictionary } from '@/lib/i18n/dictionaries';
 import { siteMetadata } from '@/lib/metadata';
 
 export async function generateMetadata({ params }: PageProps<'/[locale]/data'>): Promise<Metadata> {
@@ -11,7 +12,7 @@ export async function generateMetadata({ params }: PageProps<'/[locale]/data'>):
   return {
     ...siteMetadata(locale),
     title: `${BRAND}: ${lowerFirst(getDictionary(locale).data.title)}`,
-    alternates: { languages: { fi: '/fi/data', en: '/en/data' } },
+    alternates: { languages: { fi: '/fi/data', sv: '/sv/data', en: '/en/data' } },
   };
 }
 

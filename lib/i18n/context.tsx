@@ -1,12 +1,14 @@
 'use client';
 
 import { createContext, useContext, useMemo, type ReactNode } from 'react';
-import { makeI18n, type I18n, type Locale } from './index';
+import { formatters } from '../format';
+import type { Dictionary, I18n, Locale } from './index';
 
 const I18nContext = createContext<I18n | null>(null);
 
-export function I18nProvider({ locale, children }: { locale: Locale; children: ReactNode }) {
-  const value = useMemo(() => makeI18n(locale), [locale]);
+/** Gives the tree below it one language's strings and formatters. Used by the three files of provide/, each with its own dictionary. */
+export function Provide({ locale, t, children }: { locale: Locale; t: Dictionary; children: ReactNode }) {
+  const value = useMemo(() => ({ locale, t, f: formatters(locale) }), [locale, t]);
   return <I18nContext value={value}>{children}</I18nContext>;
 }
 

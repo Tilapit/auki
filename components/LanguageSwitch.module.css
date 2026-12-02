@@ -1,32 +1,60 @@
-.link {
-  display: inline-flex;
+.picker {
+  position: relative;
   flex: none;
-  align-items: center;
-  justify-content: center;
-  min-height: 44px;
   font-size: var(--t-m);
-  font-weight: 650;
-  text-decoration: none;
-  cursor: pointer;
 }
 
-.text {
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 44px;
+  font-weight: 650;
+  list-style: none;
+  cursor: pointer;
+  user-select: none;
+}
+
+.button::-webkit-details-marker {
+  display: none;
+}
+
+/* The mark that says a list opens here: drawn, so it takes the text's colour and turns when the list is open. */
+.text .button::after,
+.dusk .button::after {
+  content: '';
+  width: 7px;
+  height: 7px;
+  margin-top: -4px;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: rotate(45deg);
+}
+
+.text[open] .button::after,
+.dusk[open] .button::after {
+  margin-top: 4px;
+  transform: rotate(225deg);
+}
+
+.text .button {
   padding: 0 4px;
   color: var(--link);
 }
 
-.dusk {
+.dusk .button {
   padding: 0 4px;
   color: var(--dusk-soft);
 }
 
-.text:hover,
-.dusk:hover {
+.text .button:hover,
+.dusk .button:hover {
   text-decoration: underline;
   text-underline-offset: 3px;
 }
 
-.round {
+.round .button {
   width: 52px;
   height: 52px;
   border-radius: 50%;
@@ -34,4 +62,47 @@
   color: var(--ink);
   font-weight: 700;
   box-shadow: var(--shadow-float);
+}
+
+.list {
+  position: absolute;
+  z-index: 30;
+  top: calc(100% + 6px);
+  right: 0;
+  min-width: 152px;
+  margin: 0;
+  padding: 6px;
+  list-style: none;
+  border-radius: 14px;
+  background: var(--float);
+  box-shadow: var(--shadow-float);
+}
+
+.option {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 12px;
+  border-radius: 9px;
+  color: var(--ink);
+  font-weight: 550;
+  text-decoration: none;
+}
+
+.option:hover {
+  background: var(--hover, color-mix(in srgb, var(--ink) 8%, transparent));
+}
+
+/* The page's own language: heavier, and marked with a dot, not by colour alone. */
+.option[aria-current] {
+  font-weight: 750;
+}
+
+.option[aria-current]::after {
+  content: '';
+  width: 7px;
+  height: 7px;
+  margin-left: auto;
+  border-radius: 50%;
+  background: currentColor;
 }

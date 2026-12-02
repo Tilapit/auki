@@ -1,7 +1,8 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { makeI18n, locales } from '@/lib/i18n';
+import { locales } from '@/lib/i18n';
+import { makeI18n } from '@/lib/i18n/dictionaries';
 import { privacyTexts } from '@/lib/i18n/privacy';
 import { KEPT } from '@/lib/kept';
 import { MAP_TILE_HOST, OPENED_BY_USER, POSITION_REQUEST, REQUESTS, addressOf, connectSources, contentSecurityPolicy, methodOf } from '@/lib/requests';
@@ -80,13 +81,14 @@ describe('the page of every request the app makes', () => {
     for (const locale of locales) expect(Object.keys(makeI18n(locale).t), locale).not.toContain('privacy');
     const strings = (value: unknown): string[] => (typeof value === 'string' ? [value] : value && typeof value === 'object' ? Object.values(value).flatMap(strings) : []);
     expect(strings(privacyTexts.fi).length).toBe(strings(privacyTexts.en).length);
+    expect(strings(privacyTexts.sv).length).toBe(strings(privacyTexts.fi).length);
     for (const text of strings(privacyTexts)) {
       expect(text).not.toMatch(/[!—]/);
       // A hard space between a number and its unit.
       expect(text).not.toMatch(/\d (km|m|min)\b/);
     }
     // Finnish has its own quotation marks.
-    for (const text of strings(privacyTexts.fi)) expect(text).not.toMatch(/["“]/);
+    for (const text of [...strings(privacyTexts.fi), ...strings(privacyTexts.sv)]) expect(text).not.toMatch(/["“]/);
   });
 
   it("prints the policy's own line: this site and the map tile host", () => {

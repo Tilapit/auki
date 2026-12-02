@@ -16,7 +16,14 @@ describe('pickLocale', () => {
   it('picks Finnish only when the browser ranks it above English', () => {
     expect(pickLocale('fi-FI,fi;q=0.9,en;q=0.8')).toBe('fi');
     expect(pickLocale('en-GB,en;q=0.9,fi;q=0.8')).toBe('en');
-    expect(pickLocale('sv-SE,sv;q=0.9,fi;q=0.5,en;q=0.4')).toBe('fi');
+    expect(pickLocale('de-DE,de;q=0.9,fi;q=0.5,en;q=0.4')).toBe('fi');
+  });
+
+  it('picks Swedish for a browser that ranks it first, in Finland or in Sweden', () => {
+    expect(pickLocale('sv-FI,sv;q=0.9,fi;q=0.8,en;q=0.7')).toBe('sv');
+    expect(pickLocale('sv-SE,sv;q=0.9,en;q=0.4')).toBe('sv');
+    expect(pickLocale('fi-FI,fi;q=0.9,sv;q=0.8')).toBe('fi');
+    expect(pickLocale('nb-NO,nb;q=0.9,sv;q=0.5,en;q=0.4')).toBe('sv');
   });
 
   it('gives everyone else English', () => {

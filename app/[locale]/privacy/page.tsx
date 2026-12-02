@@ -12,7 +12,7 @@ export async function generateMetadata({ params }: PageProps<'/[locale]/privacy'
   return {
     ...siteMetadata(locale),
     title: `${BRAND}: ${lowerFirst(privacyTexts[locale].title)}`,
-    alternates: { languages: { fi: '/fi/privacy', en: '/en/privacy' } },
+    alternates: { languages: { fi: '/fi/privacy', sv: '/sv/privacy', en: '/en/privacy' } },
   };
 }
 

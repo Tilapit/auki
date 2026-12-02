@@ -3,7 +3,8 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { COUNTRY_CODES } from '@/lib/countries';
 import { EXAMPLE_ANSWER, exampleProvider } from '@/lib/fixtures/stock';
-import { getDictionary, locales } from '@/lib/i18n';
+import { locales } from '@/lib/i18n';
+import { getDictionary } from '@/lib/i18n/dictionaries';
 import { MEDICINE_MAX_LENGTH, medicineText } from '@/lib/stock/provider';
 import { AWAITING_AGREEMENT, PROVIDERS, providerFor, providerForReview } from '@/lib/stock/providers';
 

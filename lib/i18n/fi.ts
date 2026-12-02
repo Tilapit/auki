@@ -15,13 +15,12 @@ const fi = {
   },
   app: {
     name: BRAND,
-    otherLanguage: 'In English',
-    otherLanguageShort: 'EN',
     /**
-     * The name of the round language link, which shows only "EN". It starts with what is shown
-     * (WCAG 2.5.3), and it is in the other language, like the link's own `lang`.
+     * The language picker's button shows the language of the page, "FI" or "Suomi". Its name
+     * starts with what it shows (WCAG 2.5.3) and then says what it does. The languages in its
+     * list are named in themselves (lib/i18n/index.ts), not here.
      */
-    otherLanguageLabel: 'EN: In English',
+    languageLabel: (shown: string) => `${shown}: vaihda kieli`,
     back: 'Takaisin',
     close: 'Sulje',
     /** Read out after the name of a link that leaves the app: it opens in a tab of its own. */

@@ -4,6 +4,7 @@ import { GET, POST } from '@/app/api/report/route';
 import { dateRange } from '@/lib/format';
 import en from '@/lib/i18n/en';
 import fi from '@/lib/i18n/fi';
+import sv from '@/lib/i18n/sv';
 import { MAX_REPORT_BYTES, MIN_REPORTS, REPORTS_DONE_KEY, TOPICS, localDay, parseReport, readDone, readSummaries, writeDone } from '@/lib/reports';
 import { PER_MINUTE, SUMMARIES_MAX_AGE_MS, limiter, reportsServer, toSummaries } from '@/lib/server/reports';
 
@@ -370,7 +371,7 @@ describe('the texts', () => {
   });
 
   it('every topic has its two chips in both languages, a fact says what was said and by how many, and nothing asks for a medicine’s name', () => {
-    for (const t of [fi, en]) {
+    for (const t of [fi, sv, en]) {
       expect(Object.keys(t.report.topics).sort()).toEqual([...TOPICS].sort());
       for (const topic of TOPICS) {
         const { label, yes, no } = t.report.topics[topic];
@@ -379,10 +380,12 @@ describe('the texts', () => {
       expect(new Set(Object.values(t.report.foreign)).size).toBe(3);
       const all = JSON.stringify(t.report, (_, value: unknown) => (typeof value === 'function' ? (value as (...args: string[]) => string)('3', '1') : value));
       expect(all).not.toMatch(/[!—]/);
-      expect(all).not.toMatch(/ilman reseptiä|without a prescription/i);
+      expect(all).not.toMatch(/ilman reseptiä|utan recept|without a prescription/i);
     }
     expect(fi.report.summaryMeta('5', '12.11.2026–26.11.2026')).toBe('5 ilmoitusta, 12.11.2026–26.11.2026. Nimettömiä, ei tarkistettuja.');
     expect(fi.report.fact(fi.report.topics.english.yes, '4', '5')).toBe('Englantia puhuttiin, 4/5 käyntiä');
+    expect(sv.report.summaryMeta('5', '12.11.2026–26.11.2026')).toBe('5 rapporter, 12.11.2026–26.11.2026. Anonyma, inte kontrollerade.');
+    expect(sv.report.fact(sv.report.topics.english.yes, '4', '5')).toBe('Engelska talades, 4/5 besök');
     expect(fi.report.fact(fi.report.topics.stepFree.yes, '3', '3')).toBe('Esteetön sisäänkäynti, 3/3 käyntiä');
     expect(en.report.fact(en.report.topics.english.yes, '4', '5')).toBe('English was spoken, 4 of 5 visits');
     expect(fi.report.foreign.question).toBe('Oliko resepti toisesta maasta?');

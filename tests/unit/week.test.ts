@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { makeI18n } from '@/lib/i18n';
+import { makeI18n } from '@/lib/i18n/dictionaries';
 import { toPharmacy } from '@/lib/live';
 import { dayHoursText, daysLabel } from '@/lib/status';
 import type { Hours, Interval, TilePharmacy } from '@/lib/tiles';

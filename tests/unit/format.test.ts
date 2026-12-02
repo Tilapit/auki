@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { clock, clockShort, date, distance, hourRange, minutes } from '@/lib/format';
-import { makeI18n } from '@/lib/i18n';
+import { makeI18n } from '@/lib/i18n/dictionaries';
 import { opensWhen, statusText } from '@/lib/status';
 
 const NBSP = ' ';
@@ -51,8 +51,26 @@ describe('English copy rules', () => {
   });
 });
 
+describe('Swedish copy rules', () => {
+  it('writes times, dates and numbers as Finland does, with "kl." where Finnish has "klo"', () => {
+    expect(clock('sv', '20:44')).toBe('20.44');
+    expect(clock('sv', '24:00')).toBe('24.00');
+    expect(clockShort('sv', '20:45')).toBe(`kl.${NBSP}20.45`);
+    expect(clockShort('sv', '21:00')).toBe(`kl.${NBSP}21`);
+    expect(hourRange('sv', '08:00', '10:00')).toBe('8–10');
+    expect(hourRange('sv', '08:30', '10:00')).toBe('8.30–10.00');
+    expect(distance('sv', 220)).toBe(`220${NBSP}m`);
+    expect(distance('sv', 1120)).toBe(`1,1${NBSP}km`);
+    expect(distance('sv', 220, true)).toBe(`220${NBSP}meter`);
+    expect(minutes('sv', 3)).toBe(`3${NBSP}min`);
+    expect(minutes('sv', 3, true)).toBe(`3${NBSP}minuter`);
+    expect(date('sv', '2023-09-13')).toBe('13.9.2023');
+  });
+});
+
 describe('status lines', () => {
   const fi = makeI18n('fi');
+  const sv = makeI18n('sv');
   const en = makeI18n('en');
 
   it('matches the copy table in PLAN.md section 6', () => {
@@ -62,6 +80,12 @@ describe('status lines', () => {
     expect(statusText(fi, { kind: 'open24' })).toBe('Auki ympäri vuorokauden');
     expect(statusText(fi, { kind: 'missing' })).toBe('Aukioloaikoja ei ole merkitty');
     expect(statusText(fi, { kind: 'unparseable', raw: 'soita ja kysy' })).toBe('Aukioloajat epäselvät: ”soita ja kysy”');
+    expect(statusText(sv, { kind: 'open', closes: '21:00' })).toBe(`Öppet till kl.${NBSP}21`);
+    expect(statusText(sv, { kind: 'soon', closes: '17:45' })).toBe(`Stänger snart, kl.${NBSP}17.45`);
+    expect(statusText(sv, { kind: 'closed', opens: { day: 'tomorrow', time: '09:00' } })).toBe(`Stängt, öppnar i morgon kl.${NBSP}9`);
+    expect(statusText(sv, { kind: 'open24' })).toBe('Öppet dygnet runt');
+    expect(statusText(sv, { kind: 'missing' })).toBe('Öppettiderna är inte angivna');
+    expect(statusText(sv, { kind: 'unparseable', raw: 'ring och fråga' })).toBe('Öppettiderna är oklara: ”ring och fråga”');
     expect(statusText(en, { kind: 'open', closes: '21:00' })).toBe('Open until 21:00');
     expect(statusText(en, { kind: 'closed', opens: { day: 'tomorrow', time: '09:00' } })).toBe('Closed, opens tomorrow 09:00');
   });
@@ -70,6 +94,7 @@ describe('status lines', () => {
     expect(opensWhen(fi, { day: 'today', time: '09:00' })).toBe(`klo${NBSP}9`);
     expect(opensWhen(fi, { day: 'tomorrow', time: '08:30' })).toBe(`huomenna klo${NBSP}8.30`);
     expect(opensWhen(fi, { day: 'mo', time: '09:00' })).toBe(`ma klo${NBSP}9`);
+    expect(opensWhen(sv, { day: 'mo', time: '09:00' })).toBe(`må kl.${NBSP}9`);
     expect(opensWhen(en, { day: 'mo', time: '09:00' })).toBe('Mon 09:00');
     expect(statusText(fi, { kind: 'closed' })).toBe('Kiinni');
   });
@@ -77,6 +102,8 @@ describe('status lines', () => {
   it('says a share with a decimal in a table and without one in a sentence', () => {
     expect(fi.f.percent(0.1815)).toBe(`18,2${NBSP}%`);
     expect(fi.f.percent(0.1815, 0)).toBe(`18${NBSP}%`);
+    expect(sv.f.percent(0.1815, 0)).toBe(`18${NBSP}%`);
+    expect(sv.t.results.hoursListed('Spanien', sv.f.percent(0.1815, 0))).toBe(`Spanien: öppettiderna är angivna för 18${NBSP}% av apoteken.`);
     expect(en.f.percent(0.073, 0)).toBe('7%');
     expect(fi.t.results.hoursListed('Espanja', fi.f.percent(0.1815, 0))).toBe(`Espanja: aukioloajat on merkitty 18${NBSP}%:lle apteekeista.`);
   });
@@ -84,6 +111,7 @@ describe('status lines', () => {
   it('says a day and a time on the device clock, or in a zone when one is given', () => {
     const fetched = Date.parse('2026-11-23T01:17:00Z') / 1000;
     expect(fi.f.dayAndTime(fetched, 'Europe/Helsinki')).toBe(`23.11. klo${NBSP}3.17`);
+    expect(sv.f.dayAndTime(fetched, 'Europe/Helsinki')).toBe(`23.11 kl.${NBSP}3.17`);
     expect(en.f.dayAndTime(fetched, 'Europe/Helsinki')).toBe('23 Nov, 03:17');
     // The tests run with TZ=UTC: without a zone the runtime's own is used.
     expect(fi.f.dayAndTime(fetched)).toBe(`23.11. klo${NBSP}1.17`);
@@ -93,10 +121,13 @@ describe('status lines', () => {
     expect(fi.t.results.unlistedNearby(1)).toBe('Apteekki voi silti olla auki.');
     expect(fi.t.results.unlistedNearby(7)).toBe('Lähistöllä on 7 apteekkia, joiden aukioloaikoja ei tiedetä. Osa niistä voi olla auki.');
     expect(fi.t.results.closerUnknown(1)).toBe('Lähempänä on yksi apteekki, jonka aukioloaikoja ei tiedetä.');
+    expect(sv.t.results.unlistedNearby(1)).toBe('Apoteket kan ändå vara öppet.');
+    expect(sv.t.results.closerUnknown(1)).toBe('Närmare finns ett apotek vars öppettider inte är kända.');
+    expect(sv.t.results.pharmacyCount(1)).toBe('1 apotek');
     expect(en.t.results.closerUnknown(2)).toBe('2 closer pharmacies have no known opening hours.');
   });
 
-  it('has no exclamation marks or em dashes in either dictionary', () => {
+  it('has no exclamation marks or em dashes in any dictionary, and Swedish has the quotation marks Finnish has', () => {
     const texts: string[] = [];
     const walk = (value: unknown) => {
       if (typeof value === 'string') texts.push(value);
@@ -105,6 +136,9 @@ describe('status lines', () => {
     };
     walk(fi.t);
     walk(en.t);
+    const before = texts.length;
+    walk(sv.t);
     for (const text of texts) expect(text).not.toMatch(/[!—]/);
+    for (const text of texts.slice(before)) expect(text).not.toMatch(/["“]/);
   });
 });

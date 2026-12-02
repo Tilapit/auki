@@ -2,7 +2,7 @@ import { NextResponse, type NextRequest } from 'next/server';
 import { pickLocale } from './lib/i18n';
 
 /**
- * The locale lives in the URL. "/" redirects to /fi or /en by Accept-Language,
+ * The locale lives in the URL. "/" redirects to /fi, /sv or /en by Accept-Language,
  * and in development /dev/states and /dev/map are shortcuts to their /fi pages.
  * No cookies are read or set.
  */
