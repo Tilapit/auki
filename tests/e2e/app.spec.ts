@@ -1,6 +1,7 @@
+import type { Response } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { kamppi } from '@/lib/fixtures/tiles';
-import { hasWebGL, locateButton, settle, start, world } from './helpers';
+import { hasWebGL, languageLink, locateButton, settle, start, world } from './helpers';
 
 /**
  * Behaviour that isn't a screenshot or a flow: language routing, the sky picked before first
@@ -14,19 +15,75 @@ test('"/" redirects by Accept-Language', async ({ request }) => {
   expect(fi.headers().location).toMatch(/\/fi$/);
   const de = await request.get('/', { headers: { 'accept-language': 'de-DE,de;q=0.9' }, maxRedirects: 0 });
   expect(de.headers().location).toMatch(/\/en$/);
-  expect((await request.get('/sv')).status()).toBe(404);
+  // Swedish for a browser that ranks it first, in Finland or in Sweden.
+  const sv = await request.get('/', { headers: { 'accept-language': 'sv-FI,sv;q=0.9,fi;q=0.8,en;q=0.7' }, maxRedirects: 0 });
+  expect(sv.status()).toBe(307);
+  expect(sv.headers().location).toMatch(/\/sv$/);
+  expect(sv.headers().vary).toContain('Accept-Language');
+  expect((await request.get('/de')).status()).toBe(404);
 });
 
-test('first visit has one h1, the two actions and the footer line, in both languages', async ({ page }) => {
+test('first visit has one h1, the two actions and the footer line, in every language', async ({ page }) => {
   await page.goto('/fi');
   await expect(page.locator('html')).toHaveAttribute('lang', 'fi');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Löydä lähin auki oleva apteekki');
   await expect(page.getByRole('button', { name: 'Näytä apteekit lähelläni' })).toBeVisible();
   await expect(page.getByRole('contentinfo')).toContainText('Ei Treat Healthin palvelu.');
-  await page.getByRole('link', { name: 'In English' }).click();
+  await (await languageLink(page, 'en')).click();
   await expect(page).toHaveURL(/\/en$/);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Find the nearest open pharmacy');
   await expect(page.getByRole('contentinfo')).toContainText('Not affiliated with Treat Health.');
+  await (await languageLink(page, 'sv')).click();
+  await expect(page).toHaveURL(/\/sv$/);
+  await expect(page.locator('html')).toHaveAttribute('lang', 'sv');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Hitta närmaste öppna apotek');
+  await expect(page.getByRole('button', { name: 'Visa apotek nära mig' })).toBeVisible();
+  await expect(page.getByRole('contentinfo')).toContainText('Inte en tjänst från Treat Health.');
+});
+
+test('the language picker: three languages, each in its own name, opened and closed by keyboard or by a press elsewhere', async ({ page }) => {
+  await page.goto('/sv');
+  const button = page.locator('[data-language]:visible summary');
+  // The button's name starts with what it shows (WCAG 2.5.3).
+  await expect(button).toHaveText('Svenska');
+  await expect(button).toHaveAccessibleName('Svenska: byt språk');
+  const links = page.locator('[data-language]:visible a');
+  await expect(links.first()).toBeHidden();
+  await button.focus();
+  await page.keyboard.press('Enter');
+  await expect(links).toHaveText(['Suomi', 'Svenska', 'English']);
+  await expect(links.first()).toBeVisible();
+  expect(await links.evaluateAll((all) => all.map((link) => [link.getAttribute('lang'), link.getAttribute('hreflang'), link.getAttribute('href'), link.getAttribute('aria-current')]))).toEqual([
+    ['fi', 'fi', '/fi', null],
+    ['sv', 'sv', '/sv', 'true'],
+    ['en', 'en', '/en', null],
+  ]);
+  // Escape closes the list and the focus is back on the button.
+  await links.first().focus();
+  await page.keyboard.press('Escape');
+  await expect(links.first()).toBeHidden();
+  await expect(button).toBeFocused();
+  // A press anywhere else closes it too.
+  await button.click();
+  await expect(links.first()).toBeVisible();
+  await page.getByRole('heading', { level: 1 }).click();
+  await expect(links.first()).toBeHidden();
+});
+
+test('the first window has the words of its own language in its JavaScript and of no other', async ({ page }) => {
+  // PLAN.md section 12: three dictionaries in the first load would be over its budget.
+  const HEADLINES = { fi: 'Löydä lähin auki oleva apteekki', sv: 'Hitta närmaste öppna apotek', en: 'Find the nearest open pharmacy' };
+  for (const locale of ['fi', 'sv', 'en'] as const) {
+    const scripts: Promise<string>[] = [];
+    const listen = (response: Response) => {
+      if (response.request().resourceType() === 'script') scripts.push(response.text().catch(() => ''));
+    };
+    page.on('response', listen);
+    await page.goto(`/${locale}`, { waitUntil: 'networkidle' });
+    page.off('response', listen);
+    const code = (await Promise.all(scripts)).join('\n');
+    for (const [other, headline] of Object.entries(HEADLINES)) expect(code.includes(headline), `${other} in the scripts of /${locale}`).toBe(other === locale);
+  }
 });
 
 for (const [name, time, top] of [

@@ -4,7 +4,7 @@ import { LOCATED_KEY } from '@/lib/geolocation';
 import { LAST_DETAIL_KEY, LAST_SEARCH_KEY } from '@/lib/session';
 import type { TilePharmacy } from '@/lib/tiles';
 import { expect, test } from './fixtures';
-import { HERE, fakeLocation, fakeWalking, settle, start, world, type WalkingAsked } from './helpers';
+import { HERE, fakeLocation, fakeWalking, languageLink, settle, start, world, type WalkingAsked } from './helpers';
 
 /**
  * A tab that is loaded again shows the results it had (PLAN.md section 5, "First visit"): after
@@ -45,6 +45,13 @@ test('a tab that is loaded again shows the results it had, without asking for th
   await expect(rows(page)).toHaveText(WALKING_ORDER);
   await expect(page.getByText('Etäisyydet ovat kävelyreittejä.')).toBeVisible();
   expect(times(asked)).toBe(1);
+  // And in Swedish: the same results again, nothing asked anew.
+  await (await languageLink(page, 'sv')).click();
+  await page.waitForURL('**/sv');
+  await settle(page);
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('2 apotek öppna just nu');
+  await expect(rows(page)).toHaveText(WALKING_ORDER.map((name) => name.replace('Apteekki Runeberginkatu', 'Apotek Runeberginkatu')));
+  expect(times(asked)).toBe(1);
 });
 
 test('the pharmacy whose details were open is open again', async ({ page }) => {
@@ -73,8 +80,7 @@ test('a change of language keeps the results', async ({ page }) => {
   const asked = await fakeWalking(page, acrossTheTracks);
   await start(page, world(kamppi));
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('2 apteekkia auki juuri nyt');
-  // The link is "In English" on a wide screen and the round "EN" on a phone: both end in these words.
-  await page.getByRole('link', { name: /In English$/ }).first().click();
+  await (await languageLink(page, 'en')).click();
   await page.waitForURL('**/en');
   await settle(page);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('2 pharmacies open right now');

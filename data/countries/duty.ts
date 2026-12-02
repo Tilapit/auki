@@ -68,7 +68,7 @@ export interface Duty {
 }
 
 const READ = '2026-11-28';
-const one = (url: string): Text => ({ fi: url, en: url });
+const one = (url: string): Text => ({ fi: url, sv: url, en: url });
 
 /*
  * Thirteen of the 31 covered countries. Of the other eighteen no official page was found
@@ -84,10 +84,10 @@ export const DUTY: Duty[] = [
     code: 'DE',
     kind: 'rotating',
     lookup: { url: one('https://www.aponet.de/notdienstsuche'), site: 'aponet.de', covers: 'country' },
-    phone: { tel: '08000022833', shown: '0800 00 22 8 33', price: { fi: 'Maksuton lankapuhelimesta', en: 'Free from a landline' } },
+    phone: { tel: '08000022833', shown: '0800 00 22 8 33', price: { fi: 'Maksuton lankapuhelimesta', sv: 'Avgiftsfritt från fast telefon', en: 'Free from a landline' } },
     door: true,
     source: {
-      by: { fi: 'Saksan apteekkarijärjestöjen liitto ABDA', en: 'ABDA, the union of Germany’s pharmacists’ associations' },
+      by: { fi: 'Saksan apteekkarijärjestöjen liitto ABDA', sv: 'ABDA, förbundet för Tysklands apotekarorganisationer', en: 'ABDA, the union of Germany’s pharmacists’ associations' },
       url: 'https://www.aponet.de/notdienstsuche',
       checked: READ,
     },
@@ -102,7 +102,7 @@ export const DUTY: Duty[] = [
     kind: 'rotating',
     lookup: { url: one('https://www.apothekerkammer.at/apothekensuche'), site: 'apothekerkammer.at', covers: 'country' },
     source: {
-      by: { fi: 'Itävallan apteekkarikamari', en: 'the Austrian Chamber of Pharmacists' },
+      by: { fi: 'Itävallan apteekkarikamari', sv: 'Österrikes apotekarkammare', en: 'the Austrian Chamber of Pharmacists' },
       url: 'https://www.apothekerkammer.at/apothekensuche',
       checked: READ,
     },
@@ -114,7 +114,7 @@ export const DUTY: Duty[] = [
     kind: 'rotating',
     lookup: { url: one('https://www.farmaceuticos.com/farmacias-de-guardia/'), site: 'farmaceuticos.com', covers: 'country' },
     source: {
-      by: { fi: 'Espanjan apteekkarikollegioiden yleisneuvosto', en: 'the General Council of Spain’s Colleges of Pharmacists' },
+      by: { fi: 'Espanjan apteekkarikollegioiden yleisneuvosto', sv: 'Generalrådet för Spaniens apotekarkollegier', en: 'the General Council of Spain’s Colleges of Pharmacists' },
       url: 'https://www.farmaceuticos.com/farmacias-de-guardia/',
       checked: READ,
     },
@@ -128,7 +128,7 @@ export const DUTY: Duty[] = [
     kind: 'rotating',
     door: true,
     source: {
-      by: { fi: 'Kreikan apteekkariliitto PFS', en: 'the Panhellenic Pharmaceutical Association' },
+      by: { fi: 'Kreikan apteekkariliitto PFS', sv: 'Greklands apotekarförbund PFS', en: 'the Panhellenic Pharmaceutical Association' },
       url: 'https://pfs.gr/%CF%80%CE%B1%CF%81%CE%AC%CE%BD%CE%BF%CE%BC%CE%B7-%CE%BB%CE%B5%CE%B9%CF%84%CE%BF%CF%85%CF%81%CE%B3%CE%AF%CE%B1-%CF%86%CE%B1%CF%81%CE%BC%CE%B1%CE%BA%CE%B5%CE%AF%CF%89%CE%BD-%CE%BA%CE%B1%CF%84%CE%AC/',
       updated: '2024-11-04',
       checked: READ,
@@ -142,9 +142,9 @@ export const DUTY: Duty[] = [
     code: 'FR',
     kind: 'rotating',
     lookup: { url: one('https://www.3237.fr/'), site: '3237.fr', covers: 'country' },
-    phone: { tel: '3237', shown: '3237', price: { fi: '0,35 € minuutilta', en: '€0.35 a minute' } },
+    phone: { tel: '3237', shown: '3237', price: { fi: '0,35 € minuutilta', sv: '0,35 € per minut', en: '€0.35 a minute' } },
     source: {
-      by: { fi: 'ARS Occitanie, Ranskan valtion alueellinen terveysvirasto', en: 'ARS Occitanie, a regional health agency of the French state' },
+      by: { fi: 'ARS Occitanie, Ranskan valtion alueellinen terveysvirasto', sv: 'ARS Occitanie, franska statens regionala hälsomyndighet', en: 'ARS Occitanie, a regional health agency of the French state' },
       url: 'https://www.occitanie.ars.sante.fr/trouver-une-pharmacie-de-garde-pres-de-chez-moi-0',
       updated: '2026-04-01',
       checked: READ,
@@ -159,7 +159,7 @@ export const DUTY: Duty[] = [
     lookup: { url: one('https://www.pharmacie.be/'), site: 'pharmacie.be', covers: 'country' },
     door: true,
     source: {
-      by: { fi: 'Belgian apteekkarien ammattikunta Orde der Apothekers', en: 'the Belgian Order of Pharmacists' },
+      by: { fi: 'Belgian apteekkarien ammattikunta Orde der Apothekers', sv: 'Orde der Apothekers, apotekarnas yrkessamfund i Belgien', en: 'the Belgian Order of Pharmacists' },
       url: 'https://ordederapothekers.be/deontologie/adviezen/regeling-van-de-wachtdienst-en-vervanging',
       updated: '2016-12-21',
       checked: READ,
@@ -173,7 +173,7 @@ export const DUTY: Duty[] = [
     kind: 'rotating',
     lookup: { url: one('https://pharmacie.lu/pharmacies/garde'), site: 'pharmacie.lu', covers: 'country' },
     source: {
-      by: { fi: 'Luxemburgin terveysministeriö', en: 'Luxembourg’s Ministry of Health and Social Security' },
+      by: { fi: 'Luxemburgin terveysministeriö', sv: 'Luxemburgs hälsoministerium', en: 'Luxembourg’s Ministry of Health and Social Security' },
       url: 'https://santesecu.public.lu/en/urgences-gardes/services-garde/pharmacie.html',
       updated: '2025-10-14',
       checked: READ,
@@ -186,7 +186,7 @@ export const DUTY: Duty[] = [
     kind: 'rotating',
     lookup: { url: one('https://www.e-vuc.sk/'), site: 'e-vuc.sk', covers: 'regions' },
     source: {
-      by: { fi: 'Slovakian itsehallintoalueiden portaali e-VÚC', en: 'e-VÚC, the portal of Slovakia’s self-governing regions' },
+      by: { fi: 'Slovakian itsehallintoalueiden portaali e-VÚC', sv: 'e-VÚC, portalen för Slovakiens självstyrande regioner', en: 'e-VÚC, the portal of Slovakia’s self-governing regions' },
       url: 'https://www.e-vuc.sk/e-vuc/pre-prevadzkovatelov-lekarni/rozpisy-lekarenskej-pohotovostnej-sluzby.html?page_id=81502',
       checked: READ,
     },
@@ -200,7 +200,7 @@ export const DUTY: Duty[] = [
     kind: 'rotating',
     door: true,
     source: {
-      by: { fi: 'Unkarin kansanterveys- ja lääkekeskus NNGYK', en: 'NNGYK, Hungary’s National Centre for Public Health and Pharmacy' },
+      by: { fi: 'Unkarin kansanterveys- ja lääkekeskus NNGYK', sv: 'NNGYK, Ungerns nationella centrum för folkhälsa och läkemedel', en: 'NNGYK, Hungary’s National Centre for Public Health and Pharmacy' },
       url: 'https://nngyk.gov.hu/hu/tovabbi-hirek/unnepi-nyitvatartas-es-ugyeleti-rend-a-gyogyszertarakban.html',
       updated: '2026-04-01',
       checked: READ,
@@ -212,7 +212,7 @@ export const DUTY: Duty[] = [
     code: 'CY',
     kind: 'rotating',
     source: {
-      by: { fi: 'Kyproksen terveysministeriön lääkepalvelut', en: 'the Pharmaceutical Services of Cyprus’s Ministry of Health' },
+      by: { fi: 'Kyproksen terveysministeriön lääkepalvelut', sv: 'Läkemedelstjänsterna vid Cyperns hälsoministerium', en: 'the Pharmaceutical Services of Cyprus’s Ministry of Health' },
       url: 'https://www.data.gov.cy/el/dataset/katalogos-diimereyonton-farmakeion',
       updated: '2026-10-03',
       checked: READ,
@@ -226,7 +226,7 @@ export const DUTY: Duty[] = [
     kind: 'rotating',
     lookup: { url: one('https://medicinesauthority.gov.mt/pharmacyroster?l=1'), site: 'medicinesauthority.gov.mt', covers: 'country' },
     source: {
-      by: { fi: 'Maltan lääkevirasto', en: 'the Malta Medicines Authority' },
+      by: { fi: 'Maltan lääkevirasto', sv: 'Maltas läkemedelsmyndighet', en: 'the Malta Medicines Authority' },
       url: 'https://medicinesauthority.gov.mt/pharmacyroster?l=1',
       checked: READ,
     },
@@ -239,7 +239,7 @@ export const DUTY: Duty[] = [
     kind: 'rotating',
     door: true,
     source: {
-      by: { fi: 'Portugalin lääkevirasto INFARMED', en: 'INFARMED, Portugal’s medicines agency' },
+      by: { fi: 'Portugalin lääkevirasto INFARMED', sv: 'INFARMED, Portugals läkemedelsmyndighet', en: 'INFARMED, Portugal’s medicines agency' },
       url: 'https://www.infarmed.pt/documents/15786/1067254/029-D_Port%20277_2012.pdf',
       updated: '2013-01-11',
       checked: READ,
@@ -252,7 +252,7 @@ export const DUTY: Duty[] = [
     code: 'DK',
     kind: 'fixed',
     source: {
-      by: { fi: 'Tanskan lääkevirasto', en: 'the Danish Medicines Agency' },
+      by: { fi: 'Tanskan lääkevirasto', sv: 'Danmarks läkemedelsverk', en: 'the Danish Medicines Agency' },
       url: 'https://laegemiddelstyrelsen.dk/da/apoteker/apoteker/vagttjeneste/',
       updated: '2026-01-02',
       checked: READ,

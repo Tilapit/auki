@@ -28,9 +28,19 @@ export function views(): ViewInfo[] {
   return allViews.filter((view) => !seen.has(view.id) && !!seen.add(view.id));
 }
 
+/**
+ * The languages the checks that depend on the words go through every view in: Finnish, and
+ * Swedish, whose words are the longer ones. English has the same views with shorter words.
+ */
+export const CHECKED_LOCALES = ['fi', 'sv'] as const;
+export type CheckedLocale = (typeof CHECKED_LOCALES)[number];
+
+/** A test's name: the view alone in Finnish, as it was before there was a third language. */
+export const named = (name: string, locale: CheckedLocale): string => (locale === 'fi' ? name : `${locale} ${name}`);
+
 /** Opens a view and waits until it stands as a person would see it. */
-export async function openView(page: Page, view: ViewInfo, theme?: 'light' | 'dark') {
-  await page.goto(`/fi/dev/states/${view.id}${theme ? `?theme=${theme}` : ''}`);
+export async function openView(page: Page, view: ViewInfo, theme?: 'light' | 'dark', locale: CheckedLocale = 'fi') {
+  await page.goto(`/${locale}/dev/states/${view.id}${theme ? `?theme=${theme}` : ''}`);
   if (view.ready) await page.locator(view.ready).first().waitFor({ state: 'visible' });
   await atRest(page);
 }

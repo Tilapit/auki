@@ -8,7 +8,7 @@ A job application project by Janne Lappi for Treat Health. Not a Treat product, 
 
 ## If you have five minutes
 
-**Try it, two minutes.** Open the live link on a phone. "In English" is at the top right.
+**Try it, two minutes.** Open the live link on a phone. The language picker is at the top right ("Suomi"): Svenska and English are in it.
 
 1. Press "Näytä apteekit lähelläni" and allow the location, or press "Hae paikan nimellä" and type a place ("Kamppi").
 2. The card is the answer: the nearest open pharmacy, the walking minutes, its status. When that pharmacy closes within the hour, it shows when you would be there, when it closes and the minutes to spare ("ehditkö"). The other pharmacies are one row under it, "Muut lähellä".
@@ -52,7 +52,7 @@ In CI the same things are measured on every push, against a build and with fixtu
 - **A hand-off link**, for another app that already knows something: `https://auki.vercel.app/fi#country=LV&rx=p`. `rx` is the prescription's format, `e` for electronic or `p` for paper: the banner leads with that format's answer and the counter card opens on it. `country` is where the sender believes the user is: a place search takes the answer in that country first. Both ride in the address's fragment, which a browser sends to no server, and the app copies them into no request and no storage: a test reads every request for them. Names and values the app does not know are passed over, and there is no parameter for a position, a person, a prescription or a medicine (`PLAN.md` section 7.8).
 - **A data page** with the pipeline's numbers per country, and when each was last fetched.
 - **A page of what the app sends**, linked from the results footer: every request the app makes, with its address as the browser's own tools show it, what it carries and who receives it; the links the user opens; and what the browser keeps on the device, by the keys the code writes under. Its rows are the entries of the list the Content-Security-Policy and the privacy test are built from (`lib/requests.ts`).
-- **Finnish and English**, light and dark, phone and desktop, in the device's own typeface: no font is fetched.
+- **Finnish, Swedish and English**, light and dark, phone and desktop, in the device's own typeface: no font is fetched.
 - **An iOS app**, in a repository of its own: **[Tilapit/auki-ios](https://github.com/Tilapit/auki-ios)**, SwiftUI and Apple's map on the same data. The two share the tile contract ([`docs/tiles.md`](docs/tiles.md)), the test cases in `tests/vectors/` that the iOS app's tests run against, the name in `lib/brand.ts`, and the prescription guidance in `data/countries/guidance.json`, which `npm run guidance` writes from `data/countries/` for the iOS app's banner and counter card, and with them what a pharmacy's details show by its country (the medicine hand-off, the duty lookup, the doctor's email line); a script there copies the files from here. Its README says what it does and what it doesn't yet. It was built here until 28 Nov 2026 and moved there with its history.
 
 Every view and state can be seen from fixtures, without a network, at `/dev/states` in a development build.
@@ -155,7 +155,7 @@ Trying it on a phone changed the app. On Saturday 28 Nov a pharmacy in Otaniemi 
 - **In a public repository GitHub switches scheduled workflows off after 60 days without a commit.** The data would then age, and after seven days the app shows no pharmacy as open. "Enable workflow" on the Data workflow's page switches it back on.
 - **Public holidays** are known per country, and per state or canton in Germany, Spain and Switzerland. A town's own holidays, common in Spain and Italy, are not. The hours library has no holidays for Cyprus, Iceland and Liechtenstein: hours that mention them are not read there, and never shown as open or closed. For France it lacks 1 January, so French hours that mention holidays are shown as uncertain from 25 December to 1 January.
 - **France and the Netherlands are their European parts.** Pharmacies in France's overseas departments and territories and in the Caribbean parts of the Netherlands are left out: 756 of them on 27 Nov 2026. They keep other clocks, and a country has one time zone here. Cyprus is the whole island.
-- **Greek place names.** OpenStreetMap writes a city in the local script. A city in Greek letters that is not in the app's small table of Finnish and English names is not shown: the app says "Lähelläsi" (near you) instead.
+- **Greek place names.** OpenStreetMap writes a city in the local script. A city in Greek letters that is not in the app's small table of Finnish, Swedish and English names is not shown: the app says "Lähelläsi" (near you) instead.
 - **The public Overpass servers are shared and sometimes busy.** The pipeline asks once per country, retries once, tries one other server, refuses an answer from a server whose copy of OpenStreetMap is more than a day old, and otherwise keeps the night before's data; a second pass at the end of the same run, and another attempt two and a half hours later, ask again for the countries that failed. A commercial service should build from a planet extract or its own Overpass instance.
 - **Walking times depend on a free plan** of 500 searches a day. Beyond that, and whenever the service is slow, distances are straight lines, labelled as such. The budget is counted in the server's memory, per instance.
 - **The limits on visitors' reports count calls, not callers.** Nothing about the sender is read or stored (no account, no IP address), so the app can't tell two visitors from one. One script could send a pharmacy's 20 reports a day itself, all invented, and from three reports on they are shown as counts. It could also use up the 2,000 the database takes in a day in all, and then no report is taken for any pharmacy until the next day. This is kept on purpose: counting per person would mean reading who sends. What stands against it today is small: the summary says "Nimettömiä, ei tarkistettuja" (anonymous and not verified), a pharmacy's day is capped, and the trip's field findings are kept apart from the reports. What would fix it later is a rate limit per address at the platform's edge (on Vercel, a firewall rule for `/api/report`): the edge sees every request's address anyway, and would count and refuse there, so that no address reaches the app's code or the database.
@@ -176,7 +176,7 @@ npm install
 npm run dev
 ```
 
-Then open `/fi` or `/en`, and `/dev/states` for every view and state in light and dark, phone and desktop. Node 22.18 or later.
+Then open `/fi`, `/sv` or `/en`, and `/dev/states` for every view and state in light and dark, phone and desktop. Node 22.18 or later.
 
 - Place search needs `CONTACT_EMAIL` in `.env.local` (Nominatim asks callers to identify themselves), and walking times need `ORS_API_KEY`, a free key from openrouteservice. Copy `.env.example`. Without them the app works: by straight line, and without the search.
 - Visitors' reports need a Supabase project: `SUPABASE_URL` and `SUPABASE_SECRET_KEY` in `.env.local`, and `npm run db:push` with `SUPABASE_DB_URL` (it needs the Supabase CLI) once, and again whenever `supabase/migrations/` has a new file. Without them the app offers no report and shows none.
@@ -189,7 +189,7 @@ Then open `/fi` or `/en`, and `/dev/states` for every view and state in light an
 | | |
 |---|---|
 | `app/`, `components/`, `hooks/` | The pages, the views and their state |
-| `lib/` | The logic, pure where it can be: tiles, opening status, ehditkö, the map's arithmetic, formats, the two languages |
+| `lib/` | The logic, pure where it can be: tiles, opening status, ehditkö, the map's arithmetic, formats, the three languages |
 | `lib/server/`, `app/api/` | The three server routes: place search, walking times, visitors' reports |
 | `supabase/migrations/` | The reports table and its two functions |
 | `pipeline/` | The nightly data pipeline |

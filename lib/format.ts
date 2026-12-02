@@ -1,6 +1,15 @@
 import type { Locale } from './i18n';
 
-const INTL: Record<Locale, string> = { fi: 'fi-FI', en: 'en-GB' };
+const INTL: Record<Locale, string> = { fi: 'fi-FI', sv: 'sv-FI', en: 'en-GB' };
+
+/**
+ * Finnish and the Swedish of Finland write times and dates the same way: "20.45", "22.11.2026",
+ * a decimal comma, ranges with an en dash and no spaces. English is the one that differs.
+ */
+const nordic = (locale: Locale) => locale !== 'en';
+
+/** The word before a time of day: "klo 21" / "kl. 21". The space after it doesn't break. */
+const AT: Record<Exclude<Locale, 'en'>, string> = { fi: `klo\u00A0`, sv: `kl.\u00A0` };
 
 const NBSP = '\u00A0';
 
@@ -14,23 +23,43 @@ function wallToDate(wall: string): Date {
 
 const isMidnightEnd = (wall: string) => wall === '24:00';
 
-/** Full clock time for places where two times are compared: "20.44" / "20:44". */
+/**
+ * The numbers of a date or a time in Swedish, by `Intl` in sv-FI. Only the numbers: how sv-FI
+ * joins them is not the same in every browser (CI's WebKit on Linux writes "21/11" and "3:25",
+ * Sweden's forms, where Chromium and Safari write "21.11" and "3.25"), and the copy rules say
+ * Finland's forms. So the rules join them here.
+ */
+function swedishNumbers(options: Intl.DateTimeFormatOptions, date: Date) {
+  const found = { day: 0, month: 0, year: 0, hour: 0, minute: 0 };
+  for (const part of new Intl.DateTimeFormat(INTL.sv, options).formatToParts(date)) {
+    if (part.type in found) found[part.type as keyof typeof found] = Number(part.value);
+  }
+  return found;
+}
+
+const swedishTime = (date: Date, timeZone?: string) => {
+  const { hour, minute } = swedishNumbers({ hour: 'numeric', minute: '2-digit', hourCycle: 'h23', timeZone }, date);
+  return `${hour}.${String(minute).padStart(2, '0')}`;
+};
+
+/** Full clock time for places where two times are compared: "20.44" / "20:44". Swedish as Finnish. */
 export function clock(locale: Locale, wall: string): string {
   // Closing at midnight reads as the end of the day: "8.00–24.00", not "8.00–0.00".
-  if (isMidnightEnd(wall)) return locale === 'fi' ? '24.00' : '24:00';
+  if (isMidnightEnd(wall)) return nordic(locale) ? '24.00' : '24:00';
+  if (locale === 'sv') return swedishTime(wallToDate(wall), 'UTC');
   return new Intl.DateTimeFormat(INTL[locale], {
-    hour: locale === 'fi' ? 'numeric' : '2-digit',
+    hour: nordic(locale) ? 'numeric' : '2-digit',
     minute: '2-digit',
     hourCycle: 'h23',
     timeZone: 'UTC',
   }).format(wallToDate(wall));
 }
 
-/** Time for status lines: "klo 21", "klo 20.45" / "21:00", "midnight". The space after "klo" doesn't break. */
+/** Time for status lines: "klo 21", "klo 20.45" / "kl. 21", "kl. 20.45" / "21:00", "midnight". The space after "klo" and "kl." doesn't break. */
 export function clockShort(locale: Locale, wall: string): string {
   if (locale === 'en') return isMidnightEnd(wall) ? 'midnight' : clock(locale, wall);
   const [h, m] = wall.split(':').map(Number);
-  return m === 0 ? `klo${NBSP}${h}` : `klo${NBSP}${clock(locale, wall)}`;
+  return m === 0 ? `${AT[locale]}${h}` : `${AT[locale]}${clock(locale, wall)}`;
 }
 
 /** Hour range without minutes when both are whole hours: "8–10". */
@@ -56,7 +85,7 @@ export function distance(locale: Locale, meters: number, long = false): string {
 }
 
 export function minutes(locale: Locale, value: number, long = false): string {
-  // en-GB abbreviates to "3 mins"; the copy uses "3 min" in both languages.
+  // en-GB abbreviates to "3 mins"; the copy uses "3 min" in every language.
   if (locale === 'en' && !long) return `${new Intl.NumberFormat(INTL.en).format(value)}${NBSP}min`;
   return glue(
     new Intl.NumberFormat(INTL[locale], {
@@ -67,12 +96,16 @@ export function minutes(locale: Locale, value: number, long = false): string {
   );
 }
 
-/** ISO date to "13.9.2023" / "13 Sept 2023". */
+/** ISO date to "13.9.2023" (Finnish and Swedish) / "13 Sept 2023". */
 export function date(locale: Locale, iso: string): string {
   const [y, m, d] = iso.split('-').map(Number);
+  if (locale === 'sv') {
+    const { day, month, year } = swedishNumbers({ day: 'numeric', month: 'numeric', year: 'numeric', timeZone: 'UTC' }, new Date(Date.UTC(y, m - 1, d)));
+    return `${day}.${month}.${year}`;
+  }
   return new Intl.DateTimeFormat(INTL[locale], {
     day: 'numeric',
-    month: locale === 'fi' ? 'numeric' : 'short',
+    month: nordic(locale) ? 'numeric' : 'short',
     year: 'numeric',
     timeZone: 'UTC',
   }).format(new Date(Date.UTC(y, m - 1, d)));
@@ -81,8 +114,8 @@ export function date(locale: Locale, iso: string): string {
 /**
  * The month of an ISO date as a sentence says when something was done in it: "kesäkuussa 2024" /
  * "June 2024". Finnish puts the "in" into the word (the inessive: every month's name ends in
- * "kuu", which takes "-ssa"); the English sentence has its own "in". The year never parts from
- * its month at a line break.
+ * "kuu", which takes "-ssa"); the English and the Swedish sentence have their own "in" and "i"
+ * ("juni 2024"). The year never parts from its month at a line break.
  */
 export function inMonth(locale: Locale, iso: string): string {
   const [y, m] = iso.split('-').map(Number);
@@ -99,19 +132,24 @@ export function inMonth(locale: Locale, iso: string): string {
  */
 export function dateRange(locale: Locale, from: string, to: string): string {
   if (from === to) return date(locale, from);
-  return locale === 'fi' ? `${date(locale, from)}–${date(locale, to)}` : `${date(locale, from)} – ${date(locale, to)}`;
+  return nordic(locale) ? `${date(locale, from)}–${date(locale, to)}` : `${date(locale, from)} – ${date(locale, to)}`;
 }
 
-/** The day an instant falls on, on the device's clock: "22.11." / "22 Nov". For "data fetched on …". */
+/** The day an instant falls on, on the device's clock: "22.11." / "22.11" (Swedish, no full stop of its own) / "22 Nov". For "data fetched on …". */
 export function dayOf(locale: Locale, epochSeconds: number, timeZone?: string): string {
-  return new Intl.DateTimeFormat(INTL[locale], { day: 'numeric', month: locale === 'fi' ? 'numeric' : 'short', timeZone }).format(new Date(epochSeconds * 1000));
+  if (locale === 'sv') {
+    const { day, month } = swedishNumbers({ day: 'numeric', month: 'numeric', timeZone }, new Date(epochSeconds * 1000));
+    return `${day}.${month}`;
+  }
+  return new Intl.DateTimeFormat(INTL[locale], { day: 'numeric', month: nordic(locale) ? 'numeric' : 'short', timeZone }).format(new Date(epochSeconds * 1000));
 }
 
-/** A day and a time, for the data page: "22.11. klo 3.17" / "22 Nov, 03:17". */
+/** A day and a time, for the data page: "22.11. klo 3.17" / "22.11 kl. 3.17" / "22 Nov, 03:17". */
 export function dayAndTime(locale: Locale, epochSeconds: number, timeZone?: string): string {
   const date = new Date(epochSeconds * 1000);
-  const time = new Intl.DateTimeFormat(INTL[locale], { hour: locale === 'fi' ? 'numeric' : '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone }).format(date);
-  return locale === 'fi' ? `${dayOf(locale, epochSeconds, timeZone)} klo${NBSP}${time}` : `${dayOf(locale, epochSeconds, timeZone)}, ${time}`;
+  if (locale === 'sv') return `${dayOf(locale, epochSeconds, timeZone)} ${AT.sv}${swedishTime(date, timeZone)}`;
+  const time = new Intl.DateTimeFormat(INTL[locale], { hour: nordic(locale) ? 'numeric' : '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone }).format(date);
+  return locale === 'en' ? `${dayOf(locale, epochSeconds, timeZone)}, ${time}` : `${dayOf(locale, epochSeconds, timeZone)} ${AT[locale]}${time}`;
 }
 
 /** A share as a percentage: "79,3 %" / "79.3%". In a sentence, without the decimal: "18 %" / "18%". */

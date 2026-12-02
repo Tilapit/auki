@@ -7,6 +7,7 @@ import { leipzigFarOpen, leipzigNothingOpen, leipzigOneOpen } from '@/lib/fixtur
 import { malaga, malagaLate, malagaNear } from '@/lib/fixtures/malaga';
 import en from '@/lib/i18n/en';
 import fi from '@/lib/i18n/fi';
+import sv from '@/lib/i18n/sv';
 import { arrange, dutyPlace } from '@/lib/results';
 import type { Pharmacy, Scene } from '@/lib/types';
 
@@ -105,14 +106,14 @@ describe('what the data holds', () => {
 
 describe('the texts', () => {
   const texts = (t: typeof fi) => [t.duty.title, t.duty.noneTitle, t.duty.noneShort, t.duty.found(3), t.duty.why('X'), t.duty.find, t.duty.regions, t.duty.call('1'), t.duty.callSub, t.duty.turns, t.duty.door, t.duty.source];
-  const data = DUTY.flatMap((duty) => [duty.source.by.fi, duty.source.by.en, duty.phone?.price?.fi, duty.phone?.price?.en].filter((text): text is string => !!text));
+  const data = DUTY.flatMap((duty) => [duty.source.by.fi, duty.source.by.sv, duty.source.by.en, duty.phone?.price?.fi, duty.phone?.price?.sv, duty.phone?.price?.en].filter((text): text is string => !!text));
 
   it('have no exclamation marks and no em dashes', () => {
-    for (const text of [...texts(fi), ...texts(en as typeof fi), ...data]) expect(text).not.toMatch(/[!—]/);
+    for (const text of [...texts(fi), ...texts(sv), ...texts(en as typeof fi), ...data]) expect(text).not.toMatch(/[!—]/);
   });
 
   it('never say when or where a pharmacy is open: the lookup does', () => {
-    for (const text of [...texts(fi), ...texts(en as typeof fi)]) expect(text).not.toMatch(/\d{1,2}[.:]\d{2}/);
+    for (const text of [...texts(fi), ...texts(sv), ...texts(en as typeof fi)]) expect(text).not.toMatch(/\d{1,2}[.:]\d{2}/);
   });
 });
 

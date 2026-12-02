@@ -1,5 +1,5 @@
 import { notFound } from 'next/navigation';
-import { isLocale, otherLocale } from '@/lib/i18n';
+import { isLocale, locales } from '@/lib/i18n';
 import { groups, proposals, SIZES, type Size, type Theme, type ViewInfo } from '@/lib/dev/viewList';
 import styles from './states.module.css';
 import { BRAND } from '@/lib/brand';
@@ -96,10 +96,11 @@ export default async function States({ params, searchParams }: PageProps<'/[loca
           </span>
           <span>
             Language:{' '}
-            <a href={link({})} aria-current="page">
-              {locale}
-            </a>
-            <a href={link({ locale: otherLocale(locale) })}>{otherLocale(locale)}</a>
+            {locales.map((other) => (
+              <a key={other} href={link({ locale: other })} aria-current={current(other === locale)}>
+                {other}
+              </a>
+            ))}
           </span>
         </nav>
         <nav className={styles.toc} aria-label="Sections">

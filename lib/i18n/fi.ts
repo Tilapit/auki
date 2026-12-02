@@ -15,13 +15,12 @@ const fi = {
   },
   app: {
     name: BRAND,
-    otherLanguage: 'In English',
-    otherLanguageShort: 'EN',
     /**
-     * The name of the round language link, which shows only "EN". It starts with what is shown
-     * (WCAG 2.5.3), and it is in the other language, like the link's own `lang`.
+     * The language picker's button shows the language of the page, "FI" or "Suomi". Its name
+     * starts with what it shows (WCAG 2.5.3) and then says what it does. The languages in its
+     * list are named in themselves (lib/i18n/index.ts), not here.
      */
-    otherLanguageLabel: 'EN: In English',
+    languageLabel: (shown: string) => `${shown}: vaihda kieli`,
     back: 'Takaisin',
     close: 'Sulje',
     /** Read out after the name of a link that leaves the app: it opens in a tab of its own. */
@@ -492,6 +491,11 @@ const fi = {
     columns: { country: 'Maa', pharmacies: 'Apteek\u00ADkeja', withHours: 'Aukiolo\u00ADajat merkitty', parsed: 'Ajat luettu', fetched: 'Haettu viimeksi' },
     /** Under the country heading on a narrow screen, where the time sits under each country's name. */
     fetchedShort: 'haettu viimeksi',
+    /**
+     * A country's name with a soft hyphen (\u00AD) in it, by the country's code, where the name is too long for the
+     * table's first column on a phone and has no place to break. None in Finnish.
+     */
+    softNames: {} as Record<string, string>,
     all: 'Kaikki',
     kept: 'aiempi haku',
     /** When the pipeline last ran. A Finnish date and time need no full stop after them here. */

@@ -3,7 +3,7 @@ import type { Locale } from './index';
 
 /**
  * The texts of the "what the app sends" page (PLAN.md 7.6), Finnish first. In a file of their
- * own: fi.ts and en.ts are part of the first window's JavaScript, and these are read on one page.
+ * own: a page's dictionary is part of the first window's JavaScript, and these are read on one page.
  *
  * A text per request of lib/requests.ts, by its id: the page shows the requests the list has,
  * so a text here is on the page only once its request is. Each sentence is a claim that
@@ -235,4 +235,114 @@ const en: PrivacyTexts = {
   checkList: 'This page, the browser’s rule and the test are built from the same list, so they can’t drift apart.',
 };
 
-export const privacyTexts: Record<Locale, PrivacyTexts> = { fi, en };
+/** Swedish as written in Finland: a draft from the Finnish, for Janne to review (DESIGN-LOG.md, 2 Dec 2026). Every sentence is a privacy claim. */
+const sv: PrivacyTexts = {
+  title: 'Vad appen skickar',
+  intro: [
+    'Din position lämnar din enhet i en enda begäran: den som appen frågar efter gångtiderna och rutten med. Positionen sparas inte på servern.',
+    'Din webbläsare har kontakt med två adresser: den här webbplatsen och kartunderlagets server. Appen har inga konton, inga kakor och ingen besöksspårning.',
+  ],
+  requestsTitle: 'Varje begäran',
+  requestsIntro:
+    'Appen gör de här begärandena och inga andra. Under namnet står adressen som begäran syns med i webbläsarens utvecklarverktyg. Appens server betyder den här webbplatsens egen server, som hyrs av företaget Vercel.',
+  labels: { when: 'När', carries: 'Vad den innehåller', receiver: 'Vem som får den' },
+  onlyPosition: 'Den enda begäran som innehåller din position.',
+  requests: {
+    page: {
+      name: 'Själva sidan',
+      when: 'När du öppnar appen.',
+      carries: 'Din IP-adress och webbläsarens vanliga HTTP-huvuden, som i varje begäran på webben. Inga kakor. Inga typsnitt hämtas någonstans ifrån: texten ritas med din enhets eget typsnitt.',
+      receiver: 'Appens server.',
+    },
+    tiles: {
+      name: 'Apoteksuppgifterna',
+      when: 'Vid varje sökning, och när du flyttar kartan till ett område vars uppgifter ännu inte finns på din enhet.',
+      carries: 'Vilka rutor av kartan som behövs: kring sökningen eller på det område dit du flyttade kartan. En ruta är 20–30 km bred. Begäran innehåller rutornas nummer, inga koordinater.',
+      receiver: 'Appens server.',
+    },
+    geocode: {
+      name: 'Platssökning med namn',
+      when: 'När du skickar en platssökning.',
+      carries: 'Texten du skrev och sidans språk.',
+      receiver: 'Appens server, som frågar tjänsten Nominatim efter platsen. Nominatim ser vår server, inte dig. Samma namn ger samma plats, så svaret hålls i ett cacheminne.',
+    },
+    wake: {
+      name: 'Väckning av gångtidstjänsten',
+      when: 'När appen börjar söka positionen: när du trycker på ”Visa apotek nära mig”, när positionen efterfrågas genast då sidan öppnas och när du skickar en platssökning. Högst en gång i minuten.',
+      carries: 'Ingenting: ingen position, ingenting i adressen och ingenting i innehållet. IP-adressen och webbläsarens HTTP-huvuden som i de andra begärandena. Begäran säger till servern att en sökning har börjat, också när ingen position någonsin kommer.',
+      receiver: 'Appens server, som svarar med ett tomt svar och inte frågar någon. Tjänsten startar på förhand, så att de första gångtiderna inte fördröjs.',
+    },
+    walking: {
+      name: 'Gångtider och rutt',
+      when: 'När de närmaste apoteken har hittats. På nytt när du har gått ungefär 300 m, högst en gång på två minuter, och när rutten till det valda apoteket ritas på kartan.',
+      carries: 'Positionen med ungefär en meters noggrannhet (din enhets position eller platsen du sökte) och positionerna för högst 20 apotek. De finns i begärans innehåll, inte i dess adress.',
+      receiver: 'Appens server, som förmedlar positionerna till tjänsten openrouteservice och får gångtiderna av den. Den ser vår server, inte dig: din IP-adress förmedlas inte. Vår server sparar inte positionen och skriver den inte i någon logg.',
+    },
+    mapTiles: {
+      name: 'Kartunderlaget',
+      when: 'När kartan syns.',
+      carries: 'Vilka rutor av kartan som finns på skärmen (som närmast 1–2 km breda) och din IP-adress.',
+      receiver: 'Kartunderlagets server {host}. Den är den enda utomstående tjänst som din webbläsare har kontakt med.',
+    },
+    reports: {
+      name: 'Andra besökares rapporter',
+      when: 'När du första gången öppnar uppgifterna om ett apotek i något land eller använder ett av listans filter. En gång per land så länge sidan är öppen.',
+      carries: 'Apotekets land som en kod på två bokstäver. Inte apoteket, inte positionen.',
+      receiver: 'Appens server, som läser rapporterna i vår databas. Svaret är detsamma för alla.',
+    },
+    report: {
+      name: 'Din egen rapport',
+      when: 'Bara när du trycker på ”Skicka” i rapporten.',
+      carries: 'Apotekets OpenStreetMap-id, dess land och dina val: högst fem svar, vart och ett ja eller nej. Med ett svar om receptet följer om receptet var från ett annat land, aldrig från vilket land. Ingen position, ingen text, inget läkemedel.',
+      receiver: 'Appens server, som sparar rapporten i vår databas (Supabase) med en dags noggrannhet. IP-adressen eller något annat spår av din enhet sparas inte.',
+    },
+  },
+  linksTitle: 'Länkar som du öppnar själv',
+  linksIntro: 'De här är inte appens begäranden: ingenting skickas förrän du trycker på en länk. Sidorna öppnas i en egen flik, och mottagaren får inte veta från vilken sida du kom.',
+  opened: {
+    links: {
+      name: 'Rutt, samtal och andra webbplatser',
+      when: 'När du trycker på en länk: rutten i Apple Kartor eller Google Maps, ett telefonnummer, apotekets e-post eller webbplats, OpenStreetMaps formulär för rättelser, de officiella sidor som appen hänvisar till och kartans upphovsuppgifter.',
+      carries: 'Apotekets läge eller ingenting. Aldrig din position: kartappen använder sin egen positionering.',
+      receiver: 'Den som länken nämner.',
+    },
+    medicine: {
+      name: 'Sökning efter läkemedlets lagerstatus',
+      when: 'När du öppnar länken i fönstret ”Kontrollera läkemedlets lagerstatus”.',
+      carries: 'Läkemedlets namn så som du skrev det, i länkens adress, om tjänsten tar emot ett namn. Annars ingenting. Ingen position, inget apotek.',
+      receiver: 'Landets egen tjänst, som länken nämner. Namnet går inte via appens server, och appen sparar det inte.',
+    },
+  },
+  keptTitle: 'Vad din enhet sparar',
+  keptIntro: 'Det finns inga kakor. Din webbläsare sparar uppgifterna nedan för appen. De skickas ingenstans, och andra webbplatser kan inte läsa dem. De försvinner när du rensar webbplatsens data i webbläsaren.',
+  stores: { session: 'I den här fliken, tills du stänger den', local: 'I den här webbläsaren, tills du rensar webbplatsens data' },
+  kept: {
+    lastSearch: {
+      name: 'Den senaste sökningen',
+      text: 'Positionen som sökningen gjordes för (din enhets position eller platsen du sökte, med dess namn), tiden för sökningen och gångtiderna som kom. Med dem kommer resultaten tillbaka när fliken laddas på nytt, till exempel när du återvänder från kartappen. Uppgiften försvinner när du går tillbaka från resultaten till början eller gör en ny sökning, och den används inte efter en halv timme.',
+    },
+    lastDetail: {
+      name: 'Apoteket du tittade på',
+      text: 'OpenStreetMap-id för det apotek vars uppgifter visades.',
+    },
+    locatedBefore: {
+      name: 'Ett märke om ett tidigare besök',
+      text: '”Visa apotek nära mig” har fungerat i den här webbläsaren, så nästa besök börjar direkt med sökningen. Ett enda tecken: ingen position, ingen tid.',
+    },
+    reportsDone: {
+      name: 'Dagens rapporter',
+      text: 'Datumet och id för de apotek där du svarade på rapporten eller hoppade över den, så att samma besök inte tas upp två gånger. Svaren sparas inte. Listan töms när dagen byts.',
+    },
+    homeCountry: {
+      name: 'Ditt recepts land',
+      text: 'En landskod på två bokstäver, om du valde landet själv. Webbläsarens eget förslag räknas ut på nytt vid varje besök och sparas inte.',
+    },
+  },
+  keptNote: 'Den som har din olåsta enhet i händerna kan läsa de här uppgifterna, liksom hen kan läsa kartan på skärmen.',
+  checkTitle: 'Hur det här kontrolleras',
+  checkPolicy: 'Webbläsaren övervakar listan. Sidans Content-Security-Policy tillåter förbindelser bara till den här webbplatsen och kartunderlagets server, vad appens kod än försöker göra:',
+  checkTest: 'Ett automatiskt test går igenom hela sökningen med en påhittad position och läser varje begäran. Det misslyckas om positionen finns någon annanstans än i innehållet i begäran om gångtider eller om någon begäran går någon annanstans än till de här två adresserna. Testet körs efter varje ändring.',
+  checkList: 'Den här sidan, webbläsarens regel och testet byggs av samma lista, så de kan inte gå isär.',
+};
+
+export const privacyTexts: Record<Locale, PrivacyTexts> = { fi, sv, en };

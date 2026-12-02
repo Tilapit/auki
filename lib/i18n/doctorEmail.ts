@@ -24,4 +24,11 @@ const en: typeof fi = {
   copied: 'Copied',
 };
 
-export const DOCTOR_EMAIL: Record<Locale, typeof fi> = { fi, en };
+const sv: typeof fi = {
+  sends: 'Läkaren kan skicka receptet till det här apoteket per e-post, om apoteket godkänner det.',
+  copy: 'Kopiera',
+  copyLabel: 'Kopiera e-postadressen',
+  copied: 'Kopierat',
+};
+
+export const DOCTOR_EMAIL: Record<Locale, typeof fi> = { fi, sv, en };

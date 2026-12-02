@@ -2,7 +2,7 @@ import type { Metadata, Viewport } from 'next';
 import { notFound } from 'next/navigation';
 import { SkyScript } from '@/components/SkyScript';
 import { isLocale, locales } from '@/lib/i18n';
-import { I18nProvider } from '@/lib/i18n/context';
+import { I18nProvider } from '@/lib/i18n/provider';
 import { siteMetadata } from '@/lib/metadata';
 import '../globals.css';
 

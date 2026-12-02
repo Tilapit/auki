@@ -59,7 +59,7 @@ describe('the countries', () => {
     }
   });
 
-  it('names each as the browser’s own data does, in both languages', () => {
+  it('names each as the browser’s own data does, in every language', () => {
     for (const home of HOMES) {
       expect(home.name.fi, home.code).toBe(countryName(home.code, 'fi'));
       // The Unicode consortium says "Czechia" and "United Kingdom" as the app does.
@@ -68,9 +68,15 @@ describe('the countries', () => {
       // The Finnish inessive, or the adessive of the island states: it begins as the name does.
       expect(home.inCountry.fi, home.code).toMatch(/(ssa|ssä|lla|llä)$/);
       expect(home.inCountry.fi.slice(0, 3), home.code).toBe(home.name.fi.slice(0, 3));
+      // Swedish: "i Tyskland", and "på" for the island states.
+      expect(home.name.sv, home.code).toBe(countryName(home.code, 'sv'));
+      expect(home.inCountry.sv, home.code).toBe(`${['CY', 'IE', 'IS', 'MT'].includes(home.code) ? 'på' : 'i'} ${home.name.sv}`);
     }
     expect(homesFor('fi').map((home) => home.name.fi).slice(0, 3)).toEqual(['Alankomaat', 'Belgia', 'Bulgaria']);
     expect(homesFor('en').map((home) => home.name.en).slice(0, 3)).toEqual(['Austria', 'Belgium', 'Bulgaria']);
+    // Swedish sorts Ö last: Österrike closes the list.
+    expect(homesFor('sv').map((home) => home.name.sv).slice(0, 3)).toEqual(['Belgien', 'Bulgarien', 'Cypern']);
+    expect(homesFor('sv').at(-1)!.name.sv).toBe('Österrike');
   });
 });
 
@@ -158,12 +164,15 @@ describe('electronic prescriptions, pair by pair', () => {
     expect(guideFor('FR', 'AT')!.ePrescription.text.fi).toBe(
       'Ranska ei ole niiden maiden luettelossa, joiden sähköiset reseptit käyvät Itävallassa. Luettelo: gesundheit.gv.at (Itävalta), päivitetty 21.9.2026. Paperinen resepti käy EU:n säännön nojalla.',
     );
+    expect(guideFor('FR', 'AT')!.ePrescription.text.sv).toBe(
+      `Frankrike finns inte i förteckningen över de länder vars elektroniska recept kan användas i Österrike. Förteckning: gesundheit.gv.at (Österrike), uppdaterad ${date('sv', '2026-09-21')}. Ett pappersrecept gäller enligt EU:s regel.`,
+    );
     expect(ePrescription('FI', 'AT')).toMatchObject({ status: 'notListed', sources: ['kantaAbroad', 'gesundheitAtProfessionals'] });
     // Which pharmacies there: Austria's page for visitors lists those that offer the service, and names no country. The note says no more than that.
     for (const home of ['CZ', 'ES']) {
       const visitors = ePrescription(home, 'AT').notes.at(-1)!;
       expect(visitors.source, home).toBe('gesundheitAtVisitors');
-      expect(visitors.text).toEqual({ fi: 'Itävallan terveysportaali gesundheit.gv.at luettelee apteekit, jotka tarjoavat palvelua. Niitä on 45.', en: 'Austria’s health portal gesundheit.gv.at lists the pharmacies that offer the service. There are 45.' });
+      expect(visitors.text).toEqual({ fi: 'Itävallan terveysportaali gesundheit.gv.at luettelee apteekit, jotka tarjoavat palvelua. Niitä on 45.', sv: 'Österrikes hälsoportal gesundheit.gv.at förtecknar de apotek som erbjuder tjänsten. De är 45.', en: 'Austria’s health portal gesundheit.gv.at lists the pharmacies that offer the service. There are 45.' });
     }
   });
 
@@ -173,8 +182,10 @@ describe('electronic prescriptions, pair by pair', () => {
     for (const here of ['FI', 'EE', 'AT', 'HR', 'IT']) expect(ePrescription('SE', here), here).toMatchObject({ status: 'notAbroad', sources: ['lakemedelsverket'] });
     const answer = guideFor('SE', 'FI')!.ePrescription;
     expect(answer.text.fi).toBe('Ruotsissa kirjoitettu sähköinen resepti ei käy ulkomailla.');
+    expect(answer.text.sv).toBe('Ett elektroniskt recept som skrivits i Sverige kan inte användas utomlands.');
     expect(answer.notes).toHaveLength(1);
     expect(answer.notes[0].text.fi).toContain('Apteekkia voi pyytää tulostamaan sen paperille ennen matkaa.');
+    expect(answer.notes[0].text.sv).toContain('Man kan be apoteket skriva ut det på papper före resan.');
     // Where the country one is in takes none from abroad, that is still the answer.
     expect(ePrescription('SE', 'NO')).toMatchObject({ status: 'notHere', sources: ['helsedirektoratetMyHealth'] });
     // No list that was read has Sweden, Norway or Denmark on it. If one ever does, that pair is said to work, and the country's own page has to be read again.
@@ -239,18 +250,22 @@ describe('electronic prescriptions, pair by pair', () => {
       // Nobody said it is refused, so the app does not say so either.
       expect(text.fi, key(home, here)).not.toMatch(/ei käy|ei kelpaa/);
       expect(text.en, key(home, here)).not.toMatch(/cannot be used|does not work|is not accepted/);
+      expect(text.sv, key(home, here)).not.toMatch(/kan inte användas|gäller inte|godkänns inte/);
       // Whose list: every page the answer was read from, by its publisher, with the page's date or the day it was read.
       expect(text.fi, key(home, here)).toMatch(sources.length > 1 ? / Luettelot: / : / Luettelo: /);
+      expect(text.sv, key(home, here)).toMatch(sources.length > 1 ? / Förteckningar: / : / Förteckning: /);
       for (const id of sources) {
         const source: Source = SOURCES[id];
         const dated = source.updated ? `päivitetty ${date('fi', source.updated)}` : `luettu ${date('fi', source.checked)}`;
         expect(text.fi, key(home, here)).toContain(`${source.label.fi.split(': ')[0]}, ${dated}`);
         expect(text.en, key(home, here)).toContain(`${source.label.en.split(': ')[0]}, ${source.updated ? 'updated' : 'read'} ${date('en', source.updated ?? source.checked)}`);
+        expect(text.sv, key(home, here)).toContain(`${source.label.sv.split(': ')[0]}, ${source.updated ? 'uppdaterad' : 'läst'} ${date('sv', source.updated ?? source.checked)}`);
       }
       // The way that works, only where the EU's rule covers the pair.
       const covered = guide.paper.status === 'recognised';
       expect(text.fi.endsWith('Paperinen resepti käy EU:n säännön nojalla.'), key(home, here)).toBe(covered);
       expect(text.en.endsWith('A paper prescription works under the EU’s rule.'), key(home, here)).toBe(covered);
+      expect(text.sv.endsWith('Ett pappersrecept gäller enligt EU:s regel.'), key(home, here)).toBe(covered);
       // The explanation is the answer itself now, not a note behind the button.
       expect(guide.ePrescription.notes, key(home, here)).toEqual([]);
     }
@@ -260,16 +275,22 @@ describe('electronic prescriptions, pair by pair', () => {
     // Both lists were read, and the sentence is about this direction alone: Portugal's prescriptions are dispensed in Czechia.
     expect(guideFor('CZ', 'PT')!.ePrescription.text.fi).toMatch(/^Kummankaan maan luettelossa ei mainita, että Tšekissä kirjoitettu sähköinen resepti kävisi Portugalissa\. Luettelot: /);
     expect(guideFor('PT', 'CZ')!.ePrescription.status).toBe('works');
+    // The same three in Swedish, and the one that works.
+    expect(guideFor('DE', 'LV')!.ePrescription.text.sv).toMatch(/^Tyskland finns inte i förteckningen över de länder vars elektroniska recept kan användas i Lettland\. Förteckning: eveseliba\.gov\.lv \(Lettland\), läst /);
+    expect(guideFor('FI', 'IT')!.ePrescription.text.sv).toMatch(/^Italien finns inte i förteckningen över de länder där ett elektroniskt recept som skrivits i Finland kan användas\. Förteckning: Kanta, uppdaterad /);
+    expect(guideFor('CZ', 'PT')!.ePrescription.text.sv).toMatch(/^Ingetdera landets förteckning nämner att ett elektroniskt recept som skrivits i Tjeckien skulle kunna användas i Portugal\. Förteckningar: /);
+    expect(guideFor('PT', 'CZ')!.ePrescription.text.sv).toBe('Ett elektroniskt recept som skrivits i Portugal kan användas i Tjeckien.');
+    expect(guideFor(OTHER, 'EE')!.ePrescription.text.sv).toMatch(/^Förteckningen över de länder vars elektroniska recept kan användas i Estland har inga länder utanför EU och EES\. Förteckning: TEHIK \(Estland\), /);
     expect(guideFor(OTHER, 'EE')!.ePrescription.text.en).toMatch(/^The list of countries whose e-prescriptions are dispensed in Estonia has none from outside the EU and the EEA\. List: TEHIK \(Estonia\), /);
   });
 
   it('every list a country can be missing from names its publisher before a colon, and has only EU and EEA countries on it', () => {
     for (const [country, page] of Object.entries(EXCHANGE)) {
-      for (const locale of ['fi', 'en'] as const) expect((SOURCES[page.source] as Source).label[locale], country).toMatch(/^[^:]+: \S/);
+      for (const locale of ['fi', 'sv', 'en'] as const) expect((SOURCES[page.source] as Source).label[locale], country).toMatch(/^[^:]+: \S/);
       for (const other of [...page.inbound, ...page.outbound]) expect(HOMES.find((entry) => entry.code === other)?.union, `${country}: ${other}`).toMatch(/^(eu|eea)$/);
     }
     // The two lists that are on a page of their own: Finland's and Austria's of whose e-prescriptions they dispense.
-    for (const id of ['kantaForeign', 'gesundheitAtProfessionals'] as const) for (const locale of ['fi', 'en'] as const) expect((SOURCES[id] as Source).label[locale], id).toMatch(/^[^:]+: \S/);
+    for (const id of ['kantaForeign', 'gesundheitAtProfessionals'] as const) for (const locale of ['fi', 'sv', 'en'] as const) expect((SOURCES[id] as Source).label[locale], id).toMatch(/^[^:]+: \S/);
     // Austria has a list of its own and Poland has one: neither has the pair, and the sentence says "neither", with both lists named.
     const both = guideFor('AT', 'PL')!.ePrescription;
     expect(both.status).toBe('notListed');
@@ -308,6 +329,9 @@ describe('electronic prescriptions, pair by pair', () => {
     expect(guideFor('FI', 'NL')!.ePrescription.text.fi).toMatch(/^Alankomaat eivät ole niiden maiden luettelossa, joissa Suomessa kirjoitettu sähköinen resepti käy\. /);
     expect(guideFor('NL', 'LV')!.ePrescription.text.fi).toMatch(/^Alankomaat eivät ole niiden maiden luettelossa, joiden sähköiset reseptit käyvät Latviassa\. /);
     expect(guideFor('FI', 'NL')!.ePrescription.text.en).toMatch(/^The list of countries where an e-prescription written in Finland can be used does not include the Netherlands\. /);
+    // Swedish has one verb for every country.
+    expect(guideFor('FI', 'NL')!.ePrescription.text.sv).toMatch(/^Nederländerna finns inte i förteckningen över de länder där ett elektroniskt recept som skrivits i Finland kan användas\. /);
+    expect(guideFor('NL', 'LV')!.ePrescription.text.sv).toMatch(/^Nederländerna finns inte i förteckningen över de länder vars elektroniska recept kan användas i Lettland\. /);
   });
 });
 
@@ -340,8 +364,11 @@ describe('paper prescriptions', () => {
       for (const here of ['LV', 'DE', 'ES', 'NO']) expect(paper(home, here).status, key(home, here)).toBe('unknown');
     }
     expect(guides.filter(({ guide }) => guide.paper.status === 'refused').map(({ home, here }) => key(home, here)).sort()).toEqual(['CH to SE', 'GB to FI', 'GB to SE', `${OTHER} to FI`, `${OTHER} to SE`].sort());
-    expect(guideFor('GB', 'SE')!.paper.text).toEqual({ fi: 'EU- ja Eta-maiden ulkopuolella kirjoitettu resepti ei käy Ruotsissa.', en: 'A prescription written outside the EU and the EEA is not accepted in Sweden.' });
+    expect(guideFor('GB', 'SE')!.paper.text).toEqual({ fi: 'EU- ja Eta-maiden ulkopuolella kirjoitettu resepti ei käy Ruotsissa.', sv: 'Ett recept som skrivits utanför EU- och EES-länderna kan inte användas i Sverige.', en: 'A prescription written outside the EU and the EEA is not accepted in Sweden.' });
     expect(guideFor('GB', 'FI')!.paper.text.fi).toBe('EU- ja Eta-maiden sekä Sveitsin ulkopuolella kirjoitettu resepti ei käy Suomessa.');
+    expect(guideFor('GB', 'FI')!.paper.text.sv).toBe('Ett recept som skrivits utanför EU- och EES-länderna och Schweiz kan inte användas i Finland.');
+    // And where the rule holds, in Swedish.
+    expect(guideFor('FI', 'SE')!.paper.text.sv).toBe('Ett pappersrecept som skrivits i Finland gäller i Sverige när det har de uppgifter som krävs.');
     // Inside the EEA the EU's rule holds in Sweden as everywhere, with what Sweden's eHealth agency adds.
     expect(paper('NO', 'SE')).toMatchObject({ status: 'recognised' });
   });
@@ -352,10 +379,11 @@ describe('paper prescriptions', () => {
 });
 
 describe('the sources', () => {
-  it('each has a publisher’s name in both languages, an address, and the day it was read', () => {
+  it('each has a publisher’s name in every language, an address, and the day it was read', () => {
     for (const [id, source] of Object.entries(SOURCES) as [string, Source][]) {
       expect(source.label.fi.length, id).toBeGreaterThan(8);
       expect(source.label.en.length, id).toBeGreaterThan(8);
+      expect(source.label.sv.length, id).toBeGreaterThan(8);
       for (const url of Object.values(source.url)) expect(url, id).toMatch(/^https?:\/\/[a-z0-9.-]+\.[a-z]{2,}\//);
       expect(source.checked, id).toMatch(/^2026-\d\d-\d\d$/);
       if (source.updated !== undefined) {
@@ -390,16 +418,20 @@ describe('the field results', () => {
     for (const place of tried) {
       expect(place.field!.fi, place.code).toMatch(/^Kokeiltu \p{Lu}[^:]* 11\/2026[:,]/u);
       expect(place.field!.en, place.code).toMatch(/^Tried in \p{Lu}[^:]*, 11\/2026[:,]/u);
+      expect(place.field!.sv, place.code).toMatch(/^Prövat (i|på) \p{Lu}[^:]* 11\/2026[:,]/u);
       // A count of pharmacies in both: "2/3 apteekista", "yksikään 6 apteekista", "2 of 3", "none of 6".
       expect(place.field!.fi, place.code).toMatch(/\d\/\d+ apteek|\d apteek/);
       expect(place.field!.en, place.code).toMatch(/\d of \d+|\d pharmacies/);
+      expect(place.field!.sv, place.code).toMatch(/\d\/\d+ apotek|\d apotek/);
     }
   });
 
-  it('say the same numbers in Finnish and in English', () => {
+  it('say the same numbers in Finnish, in Swedish and in English', () => {
     for (const place of tried) {
       const fractions = (text: string, pattern: RegExp) => [...text.matchAll(pattern)].map((match) => `${match[1]}/${match[2]}`).sort();
       expect(fractions(place.field!.en, /(\d+) of (\d+)/g), place.code).toEqual(fractions(place.field!.fi, /(\d+)\/(\d+)(?!\d)(?!\/)/g).filter((fraction) => fraction !== '11/2026'));
+      // Swedish writes them as Finnish does: every number of the line is the same, in the same order.
+      expect(place.field!.sv.match(/\d+/g), place.code).toEqual(place.field!.fi.match(/\d+/g));
     }
   });
 
@@ -415,6 +447,7 @@ describe('the wording rules', () => {
       for (const text of textsOf(guide)) {
         expect(text.fi, key(home, here)).not.toMatch(/ilman reseptiä|käsikauppa|itsehoito/i);
         expect(text.en, key(home, here)).not.toMatch(/without a prescription|over the counter/i);
+        expect(text.sv, key(home, here)).not.toMatch(/utan recept|receptfri|egenvård/i);
       }
     }
   });
@@ -422,11 +455,15 @@ describe('the wording rules', () => {
   it('follows the copy rules: no exclamation marks or em dashes, Finnish quotation marks, a hard space before the per cent sign', () => {
     for (const { home, here, guide } of guides) {
       for (const text of textsOf(guide)) {
-        for (const line of [text.fi, text.en]) expect(line, key(home, here)).not.toMatch(/[!—]/);
+        for (const line of [text.fi, text.sv, text.en]) expect(line, key(home, here)).not.toMatch(/[!—]/);
         expect(text.fi, key(home, here)).not.toMatch(/["“]/);
         expect(text.fi, key(home, here)).not.toMatch(/\d %/);
         expect(text.fi, key(home, here)).toMatch(/\.$/);
         expect(text.en, key(home, here)).toMatch(/\.$/);
+        // Swedish as written in Finland keeps the Finnish marks: ”…”, and a hard space before the per cent sign.
+        expect(text.sv, key(home, here)).not.toMatch(/["“]/);
+        expect(text.sv, key(home, here)).not.toMatch(/\d %/);
+        expect(text.sv, key(home, here)).toMatch(/\.$/);
       }
     }
   });
@@ -436,11 +473,13 @@ describe('the wording rules', () => {
     expect(none.ePrescription.status).toBe('unknown');
     expect(none.ePrescription.text.fi).toBe('Virallista tietoa siitä, käykö Ranskassa kirjoitettu sähköinen resepti Italiassa, ei löytynyt. EU:n ohje on pyytää lääkäriltä myös paperinen resepti.');
     expect(none.ePrescription.text.en).toBe('No official statement was found on whether an e-prescription written in France can be used in Italy. The EU’s advice is to ask your doctor for a paper prescription as well.');
+    expect(none.ePrescription.text.sv).toBe('Ingen officiell uppgift hittades om huruvida ett elektroniskt recept som skrivits i Frankrike kan användas i Italien. EU:s råd är att också be läkaren om ett pappersrecept.');
+    expect(guideFor(OTHER, 'IT')!.paper.text.sv).toContain('Ingen officiell uppgift hittades om huruvida ett recept som skrivits utanför EU och EES kan användas i Italien.');
     expect(guideFor(OTHER, 'IT')!.paper.text.en).toContain('No official statement was found on whether a prescription written outside the EU and the EEA is accepted in Italy.');
   });
 
   it('never names the company whose research trip the field results are from', () => {
-    for (const { home, here, guide } of guides) for (const text of textsOf(guide)) expect(`${text.fi} ${text.en}`, key(home, here)).not.toMatch(/Treat/);
+    for (const { home, here, guide } of guides) for (const text of textsOf(guide)) expect(`${text.fi} ${text.sv} ${text.en}`, key(home, here)).not.toMatch(/Treat/);
   });
 });
 
@@ -469,6 +508,7 @@ describe('the counter card', () => {
       expect(guide.card, key(home, here)).toBeUndefined();
       // The banner still answers: the guide is there without its card.
       expect(guide.paper.text.fi, key(home, here)).toMatch(/ei käy/);
+      expect(guide.paper.text.sv, key(home, here)).toMatch(/kan inte användas/);
     }
     // Every other pair has a card, and "not obliged" and "nothing found" keep the paper line: neither is a no.
     for (const { home, here, guide } of guides) if (guide.paper.status !== 'refused') expect(guide.card, key(home, here)).toBeDefined();

@@ -1,16 +1,23 @@
-import { formatters, type Formatters } from '../format';
-import en from './en';
-import fi from './fi';
+import type { Formatters } from '../format';
+import type fi from './fi';
 
-export const locales = ['fi', 'en'] as const;
+/**
+ * The UI languages, in the order the picker lists them: Finland's two, then English.
+ * This file has no dictionary in it: a browser gets the one of its page (provider.tsx), and
+ * the server and the tests read them from dictionaries.ts.
+ */
+export const locales = ['fi', 'sv', 'en'] as const;
 export type Locale = (typeof locales)[number];
 export type Dictionary = typeof fi;
 
-const dictionaries: Record<Locale, Dictionary> = { fi, en };
-
 export const isLocale = (value: string): value is Locale => (locales as readonly string[]).includes(value);
-export const otherLocale = (locale: Locale): Locale => (locale === 'fi' ? 'en' : 'fi');
-export const getDictionary = (locale: Locale): Dictionary => dictionaries[locale];
+
+/** Each language by its own name, as the picker shows it, and the two letters its button shows. */
+export const LANGUAGE_NAMES: Record<Locale, { name: string; short: string }> = {
+  fi: { name: 'Suomi', short: 'FI' },
+  sv: { name: 'Svenska', short: 'SV' },
+  en: { name: 'English', short: 'EN' },
+};
 
 export interface I18n {
   locale: Locale;
@@ -18,13 +25,9 @@ export interface I18n {
   f: Formatters;
 }
 
-export function makeI18n(locale: Locale): I18n {
-  return { locale, t: getDictionary(locale), f: formatters(locale) };
-}
-
 /**
- * Picks /fi or /en from an Accept-Language header.
- * Finnish only when the browser ranks it above English; everyone else gets English.
+ * Picks /fi, /sv or /en from an Accept-Language header: the one of the three the browser ranks
+ * highest. Everyone else gets English.
  */
 export function pickLocale(acceptLanguage: string | null | undefined): Locale {
   if (!acceptLanguage) return 'en';

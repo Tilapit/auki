@@ -48,7 +48,7 @@ export const PLACES_MAX = 5;
 export const QUERY_MIN = 2;
 export const QUERY_MAX = 80;
 
-const LANGUAGES = ['fi', 'en'] as const;
+const LANGUAGES = ['fi', 'sv', 'en'] as const;
 export type Language = (typeof LANGUAGES)[number];
 export const isLanguage = (value: string | null): value is Language => (LANGUAGES as readonly string[]).includes(value ?? '');
 
