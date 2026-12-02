@@ -491,6 +491,11 @@ const fi = {
     columns: { country: 'Maa', pharmacies: 'Apteek\u00ADkeja', withHours: 'Aukiolo\u00ADajat merkitty', parsed: 'Ajat luettu', fetched: 'Haettu viimeksi' },
     /** Under the country heading on a narrow screen, where the time sits under each country's name. */
     fetchedShort: 'haettu viimeksi',
+    /**
+     * A country's name with a soft hyphen (\u00AD) in it, by the country's code, where the name is too long for the
+     * table's first column on a phone and has no place to break. None in Finnish.
+     */
+    softNames: {} as Record<string, string>,
     all: 'Kaikki',
     kept: 'aiempi haku',
     /** When the pipeline last ran. A Finnish date and time need no full stop after them here. */

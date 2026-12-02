@@ -70,7 +70,7 @@ Decided with Janne on 19–22 Nov: keep v1 small and do it well.
 - A hand-off link that another app can open with the country and the prescription format preset (section 7.8).
 - Medicine availability (Janne's decision of 24 Nov 2026; until then "later", and Finland only): where a country has a stock search of its own, the app opens it from the card and from every pharmacy sheet, with the medicine's name in the link where the service's address takes one (sections 5 and 7.9). The app says where to check, and never that a pharmacy has a medicine. The name goes from the device straight to the service the user opens: never to our server, never stored (section 7.6). No scraping and no undocumented endpoints: a country joins only when its service can be linked to in the way its own search does.
 - Visitors' reports (Janne's decision of 26 Nov 2026; until then "later"): a row in every pharmacy sheet offers to tell how a visit went, on one screen of chips with no text field. Offered, never asked, and "Ohita" is always in view. Anonymous: what is stored is the pharmacy's id, its country, the day and the chips, in a database behind our own server. Shown per pharmacy from three reports on, with the count and the days (sections 5 and 7.10). The trip's field findings stay as they are.
-- Finnish and English UI. Accessibility to the level in section 9.
+- Finnish, Swedish and English UI (Swedish since 2 Dec 2026, Janne's brief: Finland's second language, and Treat's job ad asks for the three; its texts are a draft until Janne has read them). Accessibility to the level in section 9.
 
 **Later (designed as concepts on the canvas, not built in v1):** full country guide pages, doctor's-email helper, before-you-travel checklist, share link. The guide for internationals in Finland that stood here is in v1 as far as prescriptions go: Finland is a country one can be in like any other.
 
@@ -404,7 +404,7 @@ The sky on the first visit and the place search follows the sun, not the clock (
 - 4 px base: 8 / 12 / 16 / 24 / 32 / 48.
 - Radius hierarchy: list container 20, dialogs and sheets 28 (top corners), inset groups 14, buttons 12 (14 for the large first-visit buttons), chips 10, status badges and map capsules round. Rows inside the list: 0.
 - Two forms for what can be done (27 Nov 2026, `components/Actions.tsx`): the main actions of a pharmacy as one row of equal buttons, the icon over the word; everything else as rows of a list in an inset group, each with an icon in front and a mark at its end (a chevron for what opens here, the mark of a link for what leaves the app). No third form.
-- Buttons are rounded rectangles without shadows. Icons in buttons only where they carry meaning (walking route, call). Pill buttons, icon-plus-shadow call-to-actions and FI/EN pill toggles read as generic in review and were dropped.
+- Buttons are rounded rectangles without shadows. Icons in buttons only where they carry meaning (walking route, call). Pill buttons, icon-plus-shadow call-to-actions and FI/EN pill toggles read as generic in review and were dropped. With three languages the switch is a small picker (2 Dec 2026): a button that shows the page's language and opens a list of the three, each named in itself and each a link.
 - No shadows on rows. One shadow for dialogs only.
 - Touch targets ≥ 44 px.
 
@@ -429,6 +429,7 @@ The shape differs for each state, so colour is never the only signal, and the st
 - Sentence case, plain verbs, no exclamation marks, no em dashes.
 - Times, distances and dates via `Intl` in the UI language.
   - Finnish: "klo 20.45"; whole hours as "klo 21" in status lines, both times in full where two are compared ("20.44 … 21.00"); ranges with an en dash and no spaces ("8.00–24.00", "ma–pe"); decimal comma ("1,1 km"); a non-breaking space between a number and its unit ("3 min", "220 m") and after "klo"; quotation marks ”…”; `hyphens: auto` on Finnish text.
+  - Swedish: as it is written in Finland (sv-FI), so with Finnish's numbers: "kl. 20.45", whole hours as "kl. 21" in status lines, "8.00–24.00", "må–fr", "1,1 km", the non-breaking spaces, quotation marks ”…”. A date has no full stop of its own ("22.11", "22.11.2026").
   - English: en-GB, 24-hour times ("21:00", "09:00"), "1.1 km"; closing at midnight reads "Open until midnight".
 - Each action keeps its name through the flow.
 - Errors say what happened and what to do next. They don't apologise.
@@ -490,7 +491,7 @@ Map: MapLibre GL JS with a custom style (section 6) on OpenFreeMap vector tiles:
 
 ### 7.1 Data flow
 
-1. **Page:** prerendered static shell per locale (`/fi`, `/en`; `/` redirects by `Accept-Language`). The client checks geolocation support, HTTPS and permission state (Permissions API where supported). If permission is already granted, search starts; on a later visit, after a "show pharmacies near me" that worked, it starts as well, unless the browser says the site is blocked (section 5, "First visit"); otherwise wait for the button.
+1. **Page:** prerendered static shell per locale (`/fi`, `/sv`, `/en`; `/` redirects by `Accept-Language` to the one of the three the browser ranks highest, and to `/en` when it names none). A page's JavaScript has the strings of its own language and of no other (section 12). The client checks geolocation support, HTTPS and permission state (Permissions API where supported). If permission is already granted, search starts; on a later visit, after a "show pharmacies near me" that worked, it starts as well, unless the browser says the site is blocked (section 5, "First visit"); otherwise wait for the button.
 2. **Locate:** `getCurrentPosition` with low accuracy, `maximumAge` 5 min, `timeout` 10 s. At the same moment the walking function is woken (step 4, "The wake-up"). The timeout doesn't count the time spent on the permission prompt, so an ignored prompt never calls back: after 8 s, show "waiting for permission" with the place-search option. If accuracy is worse than about 1 km, show "Your location is approximate" with place search.
 3. **Tiles:** from the position the client works out which tiles it needs (section 7.2) and fetches them in parallel from our own origin, together with `index.json`. The requests name squares of 20 to 30 km. The position stays on the device.
    - Candidates: the nearest 20 pharmacies in a straight line within 10 km. If there are none, the nearest five within 50 km. If there are none there either: "None found".
@@ -690,9 +691,9 @@ Checked, not promised:
   - `Referrer-Policy: no-referrer`.
   - `Permissions-Policy`: `geolocation=(self)`, `screen-wake-lock=(self)`, everything else off (camera, microphone, payment, USB, sensors).
   - `X-Content-Type-Options: nosniff`.
-- **A page.** `/fi/privacy` and `/en/privacy`: the table above in plain words, and what the device keeps, linked from the footer sentence (built 28 Nov 2026; section 5, "What the app sends").
+- **A page.** `/fi/privacy`, `/sv/privacy` and `/en/privacy`: the table above in plain words, and what the device keeps, linked from the footer sentence (built 28 Nov 2026; section 5, "What the app sends").
   - Its rows are the entries of `REQUESTS`, in that order, each with its texts from `lib/i18n/privacy.ts` by the request's id. The type refuses a language that lacks a text for a request, and the page can't show a request the list does not have. The method and the address under each name, the map tile host in the text and the `connect-src` line come from `lib/requests.ts` as well.
-  - The page's texts are a file of their own, loaded by this page alone: the two dictionaries are part of the first window's JavaScript (section 12), and a unit test keeps these out of them.
+  - The page's texts are a file of their own, loaded by this page alone: a page's dictionary is part of the first window's JavaScript (section 12), and a unit test keeps these out of them.
   - The links the user opens are a second list there (`OPENED_BY_USER`). What the device keeps is `lib/kept.ts`, with the keys the code itself writes under: a unit test reads the source and fails when a file touches the browser's storage, or names a key, that the list does not have, and when anything mentions a cookie, a database in the browser, a cache or a service worker.
   - A browser test reads the page against the list, holds the policy's line on the page equal to the header the browser was given, and finds that the page asks for nothing but its own files and leaves nothing on the device.
   - Every sentence on the page is one of this section's claims in plain words. Changing one is changing the privacy claims, which is Janne's to do.
@@ -980,7 +981,7 @@ Everything else (ET, LT, NO, SV, HR, PT, ES, IT, EL, HU, MT, SL, SK and the miss
 ## 10. Files
 
 ```
-proxy.ts                      "/" → /fi or /en by Accept-Language (Next 16 name for middleware); no cookies
+proxy.ts                      "/" → /fi, /sv or /en by Accept-Language (Next 16 name for middleware); no cookies
 next.config.ts                security headers (section 7.6); /tiles/* rewrite to the data host
 vercel.json                   where the functions run: Frankfurt (section 7.1, step 4)
 app/
@@ -1027,8 +1028,10 @@ hooks/
 lib/
   state.ts                    state/action types + reducer (pure)
   geolocation.ts  geo.ts  format.ts  types.ts  maps.ts  scene.ts  metadata.ts
-  i18n/{fi,en}.ts             UI strings; Intl for times, distances and dates (format.ts)
-  i18n/privacy.ts             the texts of the "what the app sends" page, both languages, loaded by that page alone
+  i18n/{fi,sv,en}.ts          UI strings; Intl for times, distances and dates (format.ts)
+  i18n/provider.tsx           gives a page the dictionary of its language, each a piece of JavaScript of its own (provide/)
+  i18n/dictionaries.ts        all three at once, for the server and the tests; never imported by a client component
+  i18n/privacy.ts             the texts of the "what the app sends" page, every language, loaded by that page alone
   sky.ts                      sun altitude and azimuth → first-visit sky and the map's light (pure; also serialised into the inline script)
   status.ts  results.ts  travel.ts   status text and glyph, list arrangement, distance wording (pure)
   exonyms.ts                  city names in the UI language ("Rīga" → "Riika" / "Riga"), OSM spelling otherwise
@@ -1158,7 +1161,7 @@ Written for a reader at Treat with five minutes:
 - Medicine availability (`tests/unit/stock.test.ts`): every provider's link is on its own host over https; a name with spaces, letters outside ASCII and the characters that mean something in an address is read back exactly, and is never put into the link of a service that takes none; one provider per country, each with its texts in both languages; a provider that waits for its operator's agreement is not offered; no provider has `stock`; nothing in the live app imports the example data.
 - The name: with the constant in `lib/brand.ts` swapped for another word, the dictionaries, the metadata and the manifest all carry the new one.
 - **Data test:** every country has sources and a checked date, every card variant has P-lines, and every unreviewed phrase is flagged.
-- The page of requests (`tests/unit/privacy.test.ts`): a text for every request on the list in both languages, and none for a request that is not on it; the texts outside the two dictionaries and inside the copy rules; each request's method and address, no two the same; one request marked as the one with the position, and it is `POST /api/walking`; a host named in a text only where the list has a third party; the buttons quoted by the names they have in the app; and the device's keys against the source (section 7.6, "A page").
+- The page of requests (`tests/unit/privacy.test.ts`): a text for every request on the list in every language, and none for a request that is not on it; the texts outside the dictionaries and inside the copy rules; each request's method and address, no two the same; one request marked as the one with the position, and it is `POST /api/walking`; a host named in a text only where the list has a third party; the buttons quoted by the names they have in the app; and the device's keys against the source (section 7.6, "A page").
 
 **Corpus test: is the parsing right**
 
@@ -1202,7 +1205,7 @@ A new push to a branch cancels the run still going for it: the repository is pri
 1. Type check and lint.
 2. Unit, corpus and property tests.
 3. Production build, then Lighthouse CI (`@lhci/cli`) on the first-visit page, median of three runs, with budgets:
-   - initial JavaScript: at most 185 KB gzipped (Janne's decision of 23 Nov 2026; 200 KB until then). Lighthouse measures 156 KB on `/fi` at M1 and 168 KB at M3, nearly all of it React and the Next.js runtime; the 12 KB of M3 are the tile search and the status logic. The views behind the first window load when they are needed, and the map gets its own budget when it lands in M4.
+   - initial JavaScript: at most 185 KB gzipped (Janne's decision of 23 Nov 2026; 200 KB until then). Lighthouse measures 156 KB on `/fi` at M1 and 168 KB at M3, nearly all of it React and the Next.js runtime; the 12 KB of M3 are the tile search and the status logic. The views behind the first window load when they are needed, and the map gets its own budget when it lands in M4. Since 2 Dec 2026 a page loads the dictionary of its own language alone (`lib/i18n/provider.tsx`; each is about 8 KB as it travels): with Swedish as a third in one piece the budget would not have held, and `tests/e2e/app.spec.ts` fails if a page's scripts have another language's words in them.
    - mobile LCP: at most 2.5 s on Lighthouse's phone profile (slow 4G, 4× CPU slowdown).
 4. A check that nothing under `/dev` exists in that build. Then a second build that keeps the `/dev` pages (`DEV_ROUTES=1`) and Playwright against it, with the visual comparison: a production server answers several times faster than the dev server. Failed comparisons are uploaded as images.
 5. Time to first result: a Playwright run in Chromium on the same throttled phone profile, location already allowed, cold cache, from navigation to the first rendered result (`tests/e2e/perf.spec.ts`; the app marks the moment with `performance.mark('first-result')`).

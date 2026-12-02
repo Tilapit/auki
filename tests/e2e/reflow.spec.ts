@@ -1,9 +1,9 @@
 import { expect, test, type Page } from '@playwright/test';
-import { openView, views } from './devStates';
+import { CHECKED_LOCALES, named, openView, views } from './devStates';
 
 /**
  * Reflow (PLAN.md section 9; WCAG 1.4.10 and 1.4.4): every view of /dev/states at 320 CSS
- * pixels wide, and at 200 % zoom. Zooming a browser to 200 % halves the window in CSS pixels,
+ * pixels wide, and at 200 % zoom, in Finnish and in Swedish. Zooming a browser to 200 % halves the window in CSS pixels,
  * so the zoomed case is the desktop size of /dev/states, 1440 by 900, as 720 by 450.
  *
  * Two things are asked. Nothing scrolls sideways: not the page and nothing in it. And no
@@ -97,13 +97,13 @@ const lost = (page: Page): Promise<Lost> =>
     return { found: [...found], shortened: [...shortened] };
   });
 
-for (const view of views()) {
-  test(view.id, async ({ browser, browserName }, testInfo) => {
+for (const { view, locale } of CHECKED_LOCALES.flatMap((locale) => views().map((view) => ({ view, locale })))) {
+  test(named(view.id, locale), async ({ browser, browserName }, testInfo) => {
     const context = await browser.newContext({ ...testInfo.project.use, viewport: USUAL, reducedMotion: 'reduce' });
     const page = await context.newPage();
     const at = async (viewport: { width: number; height: number }) => {
       await page.setViewportSize(viewport);
-      await openView(page, view);
+      await openView(page, view, undefined, locale);
       return lost(page);
     };
     // WebKit stands in for Safari on an iPhone, as in the visual comparison: it is asked for
@@ -116,7 +116,7 @@ for (const view of views()) {
       const { found, shortened } = await at(viewport);
       if (shortened.length > 0) usual ??= new Set((await at(USUAL)).shortened);
       const cutShort = shortened.filter((text) => !usual?.has(text)).map((text) => `${text}: ends in an ellipsis here, and not at ${USUAL.width} px`);
-      expect.soft([...found, ...cutShort], `${view.id} at ${name}`).toEqual([]);
+      expect.soft([...found, ...cutShort], `${locale}: ${view.id} at ${name}`).toEqual([]);
     }
     await context.close();
   });

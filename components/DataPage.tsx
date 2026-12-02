@@ -92,7 +92,7 @@ function DataTable({ index, zone }: { index: IndexJson; zone?: string }) {
     return (
       <>
         <th scope="row">
-          {name}
+          <span className={styles.name}>{name}</span>
           {/* A narrow screen has no room for the last column: the time sits under the name instead. */}
           {fetchedAt && <span className={styles.fetchedUnder}>{fetchedAt}</span>}
         </th>
@@ -135,7 +135,7 @@ function DataTable({ index, zone }: { index: IndexJson; zone?: string }) {
           </thead>
           <tbody>
             {rows.map(({ code, name, stats }) => (
-              <tr key={code}>{line(name, stats, stats.generated, !!stats.kept)}</tr>
+              <tr key={code}>{line(t.data.softNames[code] ?? name, stats, stats.generated, !!stats.kept)}</tr>
             ))}
           </tbody>
           <tfoot>

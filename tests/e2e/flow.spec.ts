@@ -126,6 +126,13 @@ test.describe('location from the device', () => {
     await expect(page.getByRole('heading', { name: 'Location access is off for this site' })).toBeFocused();
   });
 
+  test('deny, in Swedish', async ({ page }) => {
+    await fakeLocation(page, 'deny');
+    await open(page, '/sv');
+    await page.getByRole('button', { name: 'Visa apotek nära mig' }).click();
+    await expect(page.getByRole('heading', { name: 'Positionen är blockerad för den här sidan' })).toBeFocused();
+  });
+
   test('position unavailable: says so, with a retry', async ({ page }) => {
     await fakeLocation(page, 'unavailable');
     await open(page, '/fi');

@@ -40,7 +40,7 @@ function Picker({ variant, query }: { variant: Variant; query: string }) {
   };
 
   return (
-    <details ref={root} className={cx(styles.picker, styles[variant])} onKeyDown={onKeyDown}>
+    <details ref={root} data-language={locale} className={cx(styles.picker, styles[variant])} onKeyDown={onKeyDown}>
       <summary className={styles.button} aria-label={t.app.languageLabel(shown)}>
         {shown}
       </summary>

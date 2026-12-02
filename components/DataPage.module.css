@@ -109,6 +109,12 @@
     font-size: var(--t-s);
   }
 
+  /* A long name breaks at the soft hyphen its language has written into it (softNames), and nowhere else. */
+  .name {
+    white-space: normal;
+    hyphens: manual;
+  }
+
   .fetchedUnder {
     display: block;
     margin-top: 2px;

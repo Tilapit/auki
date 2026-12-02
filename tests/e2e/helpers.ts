@@ -1,4 +1,4 @@
-import type { BrowserContext, Page } from '@playwright/test';
+import type { BrowserContext, Locator, Page } from '@playwright/test';
 import { MONDAY_EVENING, KAMPPI, indexOf } from '@/lib/fixtures/tiles';
 import { MAP_TILE_HOST, MAP_TILES_URL } from '@/lib/requests';
 import { distanceMeters } from '@/lib/geo';
@@ -376,4 +376,15 @@ export async function touchscreen(page: Page) {
       await send('touchEnd', []);
     },
   };
+}
+
+/**
+ * The language picker that shows (the round one on a phone's map, the named one elsewhere),
+ * opened, and its link to a language. The links are in the page while the list is closed, but
+ * nobody can press them then.
+ */
+export async function languageLink(page: Page, locale: 'fi' | 'sv' | 'en'): Promise<Locator> {
+  const picker = page.locator('[data-language]:visible').first();
+  if ((await picker.getAttribute('open')) === null) await picker.locator('summary').click();
+  return picker.locator(`a[hreflang="${locale}"]`);
 }

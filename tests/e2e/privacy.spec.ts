@@ -75,8 +75,21 @@ test('the same in English, with the way to the Finnish page', async ({ page }) =
   const rows = page.locator('[data-requests] > li');
   await expect(rows).toHaveCount(REQUESTS.length);
   await expect(rows.filter({ hasText: 'The only request that carries your location.' }).locator('code')).toHaveText('POST /api/walking');
-  await expect(page.getByRole('link', { name: 'Suomeksi' })).toHaveAttribute('href', '/fi/privacy');
+  await expect(page.locator('[data-language] a[hreflang="fi"]')).toHaveAttribute('href', '/fi/privacy');
   await expect(page.getByRole('link', { name: 'Back to the pharmacy search' }).last()).toHaveAttribute('href', '/en');
+});
+
+test('the same in Swedish, with the way to the other two', async ({ page }) => {
+  await page.goto('/sv/privacy');
+  await expect(page.locator('html')).toHaveAttribute('lang', 'sv');
+  await expect(page).toHaveTitle(`${BRAND}: vad appen skickar`);
+  await expect(page.getByRole('heading', { level: 1, name: 'Vad appen skickar' })).toBeVisible();
+  const rows = page.locator('[data-requests] > li');
+  await expect(rows).toHaveCount(REQUESTS.length);
+  await expect(rows.filter({ hasText: 'Den enda begäran som innehåller din position.' }).locator('code')).toHaveText('POST /api/walking');
+  await expect(page.locator('[data-language] a[hreflang="fi"]')).toHaveAttribute('href', '/fi/privacy');
+  await expect(page.locator('[data-language] a[hreflang="en"]')).toHaveAttribute('href', '/en/privacy');
+  await expect(page.getByRole('link', { name: 'Tillbaka till apotekssökningen' }).last()).toHaveAttribute('href', '/sv');
 });
 
 test('the results footer leads to it, after the sentence about the position', async ({ page }) => {

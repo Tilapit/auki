@@ -165,15 +165,16 @@ test.describe('place search', () => {
   });
 });
 
-test('the link to the other language carries the link on, with what was understood of it and nothing else', async ({ page }) => {
+test('the links to the other languages carry the link on, with what was understood of it and nothing else', async ({ page }) => {
   await fakeLocation(page, 'ignore');
   await fakeTiles(page, 'hold');
   await open(page, '/fi#rx=P&medicine=anything&country=lv');
-  await expect(page.getByRole('link', { name: 'In English' })).toHaveAttribute('href', '/en#country=LV&rx=p');
+  await expect(page.locator('[data-language] a[hreflang="en"]').first()).toHaveAttribute('href', '/en#country=LV&rx=p');
+  await expect(page.locator('[data-language] a[hreflang="sv"]').first()).toHaveAttribute('href', '/sv#country=LV&rx=p');
   // Without a link there is nothing to carry.
   await open(page, '/fi');
   await page.evaluate(() => {
     window.location.hash = '';
   });
-  await expect(page.getByRole('link', { name: 'In English' })).toHaveAttribute('href', '/en');
+  await expect(page.locator('[data-language] a[hreflang="en"]').first()).toHaveAttribute('href', '/en');
 });

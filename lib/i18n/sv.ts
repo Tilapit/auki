@@ -401,8 +401,10 @@ const sv: Dictionary = {
     // ­ is a soft hyphen: the headings break there on a narrow screen.
     columns: { country: 'Land', pharmacies: 'Apotek', withHours: 'Öppet­tider angivna', parsed: 'Tider lästa', fetched: 'Senast hämtat' },
     fetchedShort: 'senast hämtat',
+    // "Nederländerna" alone is wider than any Finnish name: on a phone the table needs it to break.
+    softNames: { NL: 'Neder\u00ADländerna' },
     all: 'Alla',
-    kept: 'tidigare hämtning',
+    kept: 'äldre uppgifter',
     lastRun: 'Senaste hämtning: {time}',
     keptNote: (countries: string) => `Uppdaterades inte i den senaste hämtningen: ${countries}. Uppgifterna är då från den föregående lyckade hämtningen, och raden visar dess tid.`,
     explain: [

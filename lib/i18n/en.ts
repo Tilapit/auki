@@ -383,6 +383,7 @@ const en: Dictionary = {
     caption: 'Pharmacy data by country',
     columns: { country: 'Country', pharmacies: 'Phar\u00ADma\u00ADcies', withHours: 'Hours listed', parsed: 'Hours read', fetched: 'Last fetched' },
     fetchedShort: 'last fetched',
+    softNames: {},
     all: 'All',
     kept: 'earlier run',
     lastRun: 'Latest run: {time}',
