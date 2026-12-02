@@ -251,7 +251,7 @@ const sv: PrivacyTexts = {
     page: {
       name: 'Själva sidan',
       when: 'När du öppnar appen.',
-      carries: 'Din IP-adress och webbläsarens vanliga rubrikuppgifter, som i varje begäran på webben. Inga kakor. Inga typsnitt hämtas någonstans ifrån: texten ritas med din enhets eget typsnitt.',
+      carries: 'Din IP-adress och webbläsarens vanliga HTTP-huvuden, som i varje begäran på webben. Inga kakor. Inga typsnitt hämtas någonstans ifrån: texten ritas med din enhets eget typsnitt.',
       receiver: 'Appens server.',
     },
     tiles: {
@@ -269,7 +269,7 @@ const sv: PrivacyTexts = {
     wake: {
       name: 'Väckning av gångtidstjänsten',
       when: 'När appen börjar söka positionen: när du trycker på ”Visa apotek nära mig”, när positionen efterfrågas genast då sidan öppnas och när du skickar en platssökning. Högst en gång i minuten.',
-      carries: 'Ingenting: ingen position, ingenting i adressen och ingenting i innehållet. IP-adressen och webbläsarens rubrikuppgifter som i de andra begärandena. Begäran säger till servern att en sökning har börjat, också när ingen position någonsin kommer.',
+      carries: 'Ingenting: ingen position, ingenting i adressen och ingenting i innehållet. IP-adressen och webbläsarens HTTP-huvuden som i de andra begärandena. Begäran säger till servern att en sökning har börjat, också när ingen position någonsin kommer.',
       receiver: 'Appens server, som svarar med ett tomt svar och inte frågar någon. Tjänsten startar på förhand, så att de första gångtiderna inte fördröjs.',
     },
     walking: {
@@ -286,7 +286,7 @@ const sv: PrivacyTexts = {
     },
     reports: {
       name: 'Andra besökares rapporter',
-      when: 'När du första gången öppnar uppgifterna om ett apotek i något land eller tar i bruk ett av listans filter. En gång per land så länge sidan är öppen.',
+      when: 'När du första gången öppnar uppgifterna om ett apotek i något land eller använder ett av listans filter. En gång per land så länge sidan är öppen.',
       carries: 'Apotekets land som en kod på två bokstäver. Inte apoteket, inte positionen.',
       receiver: 'Appens server, som läser rapporterna i vår databas. Svaret är detsamma för alla.',
     },

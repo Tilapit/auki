@@ -287,7 +287,7 @@ const sv: Dictionary = {
     none: 'Inga rapporter att visa ännu. De syns här när de är tre.',
     example: 'Exempelmaterial: de här rapporterna är påhittade.',
     filters: 'Visa bara apotek där besökarna berättar',
-    filterNone: 'Ännu finns inga rapporter att välja bland de här apoteken efter.',
+    filterNone: 'De här apoteken har ännu inga rapporter att välja efter.',
     filterFailed: 'Besökarnas rapporter kunde inte hämtas.',
     filterOff: 'Visa alla apotek',
   },
