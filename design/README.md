@@ -158,3 +158,7 @@ For the pull request "The strip behind the status bar follows the map", in Safar
 ## The route's casing, 1 Dec 2026 (`route-casing/`)
 
 For the pull request "The walking route has a dark casing in the dark theme", in Chromium on a Mac, on OpenFreeMap's tiles in Barcelona's Eixample, before and after, at night and at dusk (which is also the dark theme's day); the light theme is as it was and is not shown: the app itself on production builds, with the published pharmacy tiles and openrouteservice's walking answers of 1 Dec 2026 replayed, at desktop size (`app-desktop.jpg`, where a pharmacist's name is left out of the pharmacy's) and on a phone (`app-phone.jpg`); and the map style alone with the same 412 m route at zooms 15.3 and 16.4 (`grid.jpg`).
+
+## Swedish and the language picker, 2 Dec 2026 (`swedish/`)
+
+For the pull request "Swedish as a third language", in Chromium on a Mac, from `/dev/states`: the picker on a phone before and after, closed and open, and the round one over the map (`picker-phone.jpg`); the first window on a desktop before and after (`picker-desktop.jpg`); Swedish on a phone in the light and in the dark (`swedish-phone.jpg`) and on a desktop (`swedish-desktop.jpg`).
