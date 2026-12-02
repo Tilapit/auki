@@ -23,10 +23,30 @@ function wallToDate(wall: string): Date {
 
 const isMidnightEnd = (wall: string) => wall === '24:00';
 
+/**
+ * The numbers of a date or a time in Swedish, by `Intl` in sv-FI. Only the numbers: how sv-FI
+ * joins them is not the same in every browser (CI's WebKit on Linux writes "21/11" and "3:25",
+ * Sweden's forms, where Chromium and Safari write "21.11" and "3.25"), and the copy rules say
+ * Finland's forms. So the rules join them here.
+ */
+function swedishNumbers(options: Intl.DateTimeFormatOptions, date: Date) {
+  const found = { day: 0, month: 0, year: 0, hour: 0, minute: 0 };
+  for (const part of new Intl.DateTimeFormat(INTL.sv, options).formatToParts(date)) {
+    if (part.type in found) found[part.type as keyof typeof found] = Number(part.value);
+  }
+  return found;
+}
+
+const swedishTime = (date: Date, timeZone?: string) => {
+  const { hour, minute } = swedishNumbers({ hour: 'numeric', minute: '2-digit', hourCycle: 'h23', timeZone }, date);
+  return `${hour}.${String(minute).padStart(2, '0')}`;
+};
+
 /** Full clock time for places where two times are compared: "20.44" / "20:44". Swedish as Finnish. */
 export function clock(locale: Locale, wall: string): string {
   // Closing at midnight reads as the end of the day: "8.00–24.00", not "8.00–0.00".
   if (isMidnightEnd(wall)) return nordic(locale) ? '24.00' : '24:00';
+  if (locale === 'sv') return swedishTime(wallToDate(wall), 'UTC');
   return new Intl.DateTimeFormat(INTL[locale], {
     hour: nordic(locale) ? 'numeric' : '2-digit',
     minute: '2-digit',
@@ -79,6 +99,10 @@ export function minutes(locale: Locale, value: number, long = false): string {
 /** ISO date to "13.9.2023" (Finnish and Swedish) / "13 Sept 2023". */
 export function date(locale: Locale, iso: string): string {
   const [y, m, d] = iso.split('-').map(Number);
+  if (locale === 'sv') {
+    const { day, month, year } = swedishNumbers({ day: 'numeric', month: 'numeric', year: 'numeric', timeZone: 'UTC' }, new Date(Date.UTC(y, m - 1, d)));
+    return `${day}.${month}.${year}`;
+  }
   return new Intl.DateTimeFormat(INTL[locale], {
     day: 'numeric',
     month: nordic(locale) ? 'numeric' : 'short',
@@ -113,12 +137,17 @@ export function dateRange(locale: Locale, from: string, to: string): string {
 
 /** The day an instant falls on, on the device's clock: "22.11." / "22.11" (Swedish, no full stop of its own) / "22 Nov". For "data fetched on …". */
 export function dayOf(locale: Locale, epochSeconds: number, timeZone?: string): string {
+  if (locale === 'sv') {
+    const { day, month } = swedishNumbers({ day: 'numeric', month: 'numeric', timeZone }, new Date(epochSeconds * 1000));
+    return `${day}.${month}`;
+  }
   return new Intl.DateTimeFormat(INTL[locale], { day: 'numeric', month: nordic(locale) ? 'numeric' : 'short', timeZone }).format(new Date(epochSeconds * 1000));
 }
 
 /** A day and a time, for the data page: "22.11. klo 3.17" / "22.11 kl. 3.17" / "22 Nov, 03:17". */
 export function dayAndTime(locale: Locale, epochSeconds: number, timeZone?: string): string {
   const date = new Date(epochSeconds * 1000);
+  if (locale === 'sv') return `${dayOf(locale, epochSeconds, timeZone)} ${AT.sv}${swedishTime(date, timeZone)}`;
   const time = new Intl.DateTimeFormat(INTL[locale], { hour: nordic(locale) ? 'numeric' : '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone }).format(date);
   return locale === 'en' ? `${dayOf(locale, epochSeconds, timeZone)}, ${time}` : `${dayOf(locale, epochSeconds, timeZone)} ${AT[locale]}${time}`;
 }

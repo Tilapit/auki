@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest';
-import { clock, clockShort, date, distance, hourRange, minutes } from '@/lib/format';
+import { describe, expect, it, vi } from 'vitest';
+import { clock, clockShort, date, dayOf, distance, hourRange, minutes } from '@/lib/format';
 import { makeI18n } from '@/lib/i18n/dictionaries';
 import { opensWhen, statusText } from '@/lib/status';
 
@@ -65,6 +65,26 @@ describe('Swedish copy rules', () => {
     expect(minutes('sv', 3)).toBe(`3${NBSP}min`);
     expect(minutes('sv', 3, true)).toBe(`3${NBSP}minuter`);
     expect(date('sv', '2023-09-13')).toBe('13.9.2023');
+  });
+
+  it('joins a date and a time by the copy rules, also in a browser whose sv-FI has the forms of Sweden', () => {
+    // CI's WebKit on Linux writes "21/11" and "3:25" for sv-FI, as for sv-SE: seen on 2 Dec 2026.
+    const Real = Intl.DateTimeFormat;
+    const spy = vi.spyOn(Intl, 'DateTimeFormat').mockImplementation(function (locales?: Intl.LocalesArgument, options?: Intl.DateTimeFormatOptions) {
+      return new Real(locales === 'sv-FI' ? 'sv-SE' : locales, options);
+    } as never);
+    try {
+      expect(new Intl.DateTimeFormat('sv-FI', { day: 'numeric', month: 'numeric', timeZone: 'UTC' }).format(new Date(Date.UTC(2026, 10, 21)))).toBe('21/11');
+      const sv = makeI18n('sv');
+      const fetched = Date.parse('2026-11-21T01:25:00Z') / 1000;
+      expect(sv.f.dayAndTime(fetched, 'Europe/Helsinki')).toBe(`21.11 kl.${NBSP}3.25`);
+      expect(dayOf('sv', fetched, 'Europe/Helsinki')).toBe('21.11');
+      expect(date('sv', '2023-09-13')).toBe('13.9.2023');
+      expect(clock('sv', '08:05')).toBe('8.05');
+      expect(clockShort('sv', '20:45')).toBe(`kl.${NBSP}20.45`);
+    } finally {
+      spy.mockRestore();
+    }
   });
 });
 
